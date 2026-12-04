@@ -21,6 +21,13 @@ COLD_START_MAX=753ms
 
 见 `docs/证据/M1/S2-空闲采样.txt`（10 分钟，5 秒一次，120 个采样点）。
 
+```
+SAMPLES=120  ELAPSED_SEC=601.8  CPU_MEAN_PCT=0  MEM_WORKING_SET_MB=87.15  MEM_PRIVATE_MB=40.98
+```
+
+**CPU：已验证达标**（12 核 × 601.8 秒内 CPU 时间增量低于计时精度，记 0%）。
+**内存：未达标**——工作集 87.15MB，超出 80MB 阈值 7.15MB（私有内存 40.98MB 则在阈值内）。按方案 C1 口径记为实测值 + 遗留问题，不算通过也不算失败。这是 Debug 构建数值，M2 的 T-2.8 用 Release 复测。
+
 ## S5 不抢键盘焦点
 
 命令：`.tmp/focus-test.ps1`（开记事本 → 置前台 → 记录前台窗口标题 → 鼠标点击胶囊中心 (1280,14) → 再记录）
@@ -49,7 +56,9 @@ HWND=0x230AAE visible=True class=HwndWrapper[TideIsle;...] title=TideIsle rect=(
 
 截图：`docs/证据/M1/02-1920x1080-胶囊顶部居中.png`
 
-**已验证**：分辨率切换。**未验证**：150% DPI 缩放（本机 96 DPI，无第二块屏可切换）、拔插副屏（只有一块显示器）。
+**已验证**：分辨率切换（单屏 2560×1440 ↔ 1920×1080）。**未验证**：150% DPI 缩放（本机 96 DPI，无第二块屏可切换）、拔插副屏（只有一块显示器）、多显示器下"仅主屏"策略。
+
+代码侧：`IslandShell.PositionTopCenter` 取 `DisplayService.GetPrimaryWorkArea()`（`MonitorFromPoint(0,0, MONITOR_DEFAULTTOPRIMARY)`），物理像素经 `TransformFromDevice` 换算成 DIP 后设 `Left/Top`；`WM_DISPLAYCHANGE` / `WM_DPICHANGED` / `WM_SETTINGCHANGE` 触发重定位。
 
 ## T-1.5 状态机单测
 
@@ -57,7 +66,7 @@ HWND=0x230AAE visible=True class=HwndWrapper[TideIsle;...] title=TideIsle rect=(
 已通过! - 失败: 0，通过: 13，已跳过: 0，总计: 13，持续时间: 44 ms
 ```
 
-覆盖 §4.4 的 7 条迁移 + 负向断言（`State` 只有私有 setter，无公开 setter 方法）+ 4 条补充用例。**已验证。**
+§4.4 的状态图有 6 条箭头（Collapsed→Expanded / →Compact-Notice / →Hidden、Expanded→Collapsed、Compact-Notice→Collapsed、Hidden→Collapsed），6 条各一条用例；另有「UI 不得自行改状态」的负向断言（`State` 只有私有 setter、无公开 setter 方法）与 6 条补充用例（Expanded/Hidden 期间 Push 不改状态、优先级替换与不替换、完成通知回落、事件参数）。**已验证。**
 
 ## T-1.6 托盘、单实例、自启
 
@@ -86,11 +95,18 @@ System.InvalidOperationException: 故障注入：模拟未处理异常。
 
 截图 `docs/证据/M1/03-安全模式提示.png` 中胶囊文字为「潮汐岛 · 安全模式」、边框为橙色。**已验证。**
 
+## 环境与可复现性
+
+- .NET SDK 装在用户级 `C:\Users\MI\AppData\Local\Microsoft\dotnet\sdk\8.0.428`，已加进用户 PATH（新开的终端可直接用 `dotnet`；当前进程内仍是旧 PATH，需写全路径）。
+- 复现构建：`dotnet build TideIsle.sln`；复现测试：`dotnet test tests/TideIsle.Core.Tests/TideIsle.Core.Tests.csproj`。
+- 复现安全模式：`rm "$LOCALAPPDATA/TideIsle/startup-failures.count"` 后连续 3 次带 `TIDEISLE_FAULT_INJECT=1` 启动，第 4 次为安全模式。
+
 ## 未验证清单
 
 1. 150% / 200% DPI 缩放（本机 96 DPI 单屏）。
 2. 拔插副屏、多显示器场景。
-3. 托盘右键菜单的实际点击路径。
+3. 托盘右键菜单的实际点击路径（含新增的「复位启动计数」）。
 4. 重启后开机自启是否真的拉起程序。
 5. Windows 10（本机为 Windows 11）。
-6. Release 配置下的冷启动与内存。
+6. Release 配置下的冷启动与内存（当前全部数据来自 Debug 构建）。
+7. 空闲内存未达 80MB 阈值（87.15MB），待 M2 的 T-2.8 用 Release 复测。
