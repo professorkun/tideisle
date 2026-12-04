@@ -1,0 +1,32 @@
+# ---- .NET / WPF ----
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.binlog
+publish/
+artifacts/
+
+# ---- 编辑器 / IDE ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# ---- 本地配置与运行产物 ----
+*.local.json
+logs/
+*.log
+*.tmp
+*.bak
+
+# ---- 调研原始抓取（第三方内容，不入库） ----
+.research/
+第三方源码/
+
+# ---- 系统 ----
+Thumbs.db
+desktop.ini
+.DS_Store
