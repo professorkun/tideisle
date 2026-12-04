@@ -22,6 +22,13 @@
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
 
+  <!-- 发布包必须随附 LICENSE 与 NOTICE（ADR-0001 后果段第 1 条 / T-3.1 验收第 ③ 条） -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\NOTICE" Link="NOTICE" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\TideIsle.Core\TideIsle.Core.csproj" />
     <ProjectReference Include="..\TideIsle.Platform\TideIsle.Platform.csproj" />
