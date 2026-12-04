@@ -9,17 +9,19 @@ namespace TideIsle.App.Shell;
 
 /// <summary>
 /// 胶囊窗口（T-1.3 / T-1.4）。窗口尺寸随状态走，动画本体归 M2 的 T-2.7（见 ADR-0003）。
+/// 状态唯一来源是 <see cref="ActivityCenter"/>：本类只订阅它的变化，不自己改状态。
 /// 本类不改 App.xaml.cs，启动与托盘由 <c>Startup.AppHost</c> 负责。
 /// </summary>
 public partial class IslandShell : Window
 {
-    /// <summary>收起态尺寸（DIP）。</summary>
+    /// <summary>收起态尺寸（DIP）。与 IslandShell.xaml 里的初始 Width/Height 一致。</summary>
     public static readonly Size CollapsedSize = new(180, 28);
 
     private const int WS_EX_NOACTIVATE = NativeMethods.WS_EX_NOACTIVATE;
     private const int WS_EX_TOOLWINDOW = NativeMethods.WS_EX_TOOLWINDOW;
 
     private HwndSource? _source;
+    private ActivityCenter? _activityCenter;
     private bool _positioned;
 
     public IslandShell(bool safeMode = false)
@@ -37,8 +39,23 @@ public partial class IslandShell : Window
     /// <summary>窗口句柄，供托盘与单实例使用。</summary>
     public IntPtr Handle => _source?.Handle ?? IntPtr.Zero;
 
-    /// <summary>只改形态。按 ADR-0003：外部不许直接改 Width/Height。</summary>
-    public void SetState(IslandState state) => ApplyState(state);
+    /// <summary>
+    /// 绑定状态源。窗口此后只跟随 <see cref="ActivityCenter.StateChanged"/> 变化，
+    /// 不提供任何公开的改状态入口（§4.4：状态只能由 ActivityCenter 发起）。
+    /// </summary>
+    public void BindActivityCenter(ActivityCenter center)
+    {
+        ArgumentNullException.ThrowIfNull(center);
+
+        if (_activityCenter is not null)
+        {
+            _activityCenter.StateChanged -= OnActivityCenterStateChanged;
+        }
+
+        _activityCenter = center;
+        _activityCenter.StateChanged += OnActivityCenterStateChanged;
+        ApplyState(center.State);
+    }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -58,35 +75,29 @@ public partial class IslandShell : Window
         exStyle |= WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
         NativeMethods.SetWindowLongPtr(_source.Handle, NativeMethods.GWL_EXSTYLE, new IntPtr(exStyle));
 
-        PositionOnPrimaryDisplay();
+        PositionTopCenter();
     }
 
-    /// <summary>把窗口贴到主屏工作区顶部居中（T-1.4）。物理像素换算成 DIP 后再设 Left/Top。</summary>
-    public void PositionOnPrimaryDisplay()
+    /// <summary>贴到主屏工作区顶部居中（T-1.4）。物理像素换算成 DIP 后再设 Left/Top。</summary>
+    public void PositionTopCenter()
     {
         if (!_positioned && _source is null)
         {
             return;
         }
 
-        var hwnd = _source?.Handle ?? IntPtr.Zero;
-        var area = hwnd != IntPtr.Zero
-            ? DisplayService.GetWorkAreaForWindow(hwnd)
-            : DisplayService.GetPrimaryWorkArea();
-
-        var (widthPx, heightPx) = GetWindowPixelSize();
+        var area = DisplayService.GetPrimaryWorkArea();
+        var (widthPx, _) = GetWindowPixelSize();
         var (xPx, yPx) = DisplayService.TopCenter(area, widthPx);
-        _ = heightPx;
 
-        // 换算成 WPF 单位：Left/Top 是 DIP
+        // Left/Top 是 DIP，工作区是物理像素，必须换算
         var fromDevice = GetDeviceToDipTransform();
-        var xDip = fromDevice.M11 != 0 ? xPx * fromDevice.M11 : xPx;
-        var yDip = fromDevice.M22 != 0 ? yPx * fromDevice.M22 : yPx;
-
-        Left = xDip;
-        Top = yDip;
+        Left = fromDevice.M11 != 0 ? xPx * fromDevice.M11 : xPx;
+        Top = fromDevice.M22 != 0 ? yPx * fromDevice.M22 : yPx;
         _positioned = true;
     }
+
+    private void OnActivityCenterStateChanged(object? sender, IslandStateChangedEventArgs e) => ApplyState(e.To);
 
     private void ApplyState(IslandState state)
     {
@@ -100,10 +111,10 @@ public partial class IslandShell : Window
         Width = size.Width;
         Height = size.Height;
 
-        // 尺寸变化后必须重新居中：动画改 Width 不会自动把窗口拉回中间（ADR-0003）
+        // 尺寸变化后必须重新居中：改 Width 不会自动把窗口拉回中间（ADR-0003）
         if (_positioned || _source is not null)
         {
-            PositionOnPrimaryDisplay();
+            PositionTopCenter();
         }
     }
 
@@ -140,7 +151,7 @@ public partial class IslandShell : Window
             case NativeMethods.WM_SETTINGCHANGE:
             case NativeMethods.WM_DPICHANGED:
                 // 分辨率 / DPI / 显示器变化后重新定位（T-1.4）
-                Dispatcher.BeginInvoke(new Action(PositionOnPrimaryDisplay));
+                Dispatcher.BeginInvoke(new Action(PositionTopCenter));
                 break;
         }
 
@@ -149,6 +160,12 @@ public partial class IslandShell : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        if (_activityCenter is not null)
+        {
+            _activityCenter.StateChanged -= OnActivityCenterStateChanged;
+            _activityCenter = null;
+        }
+
         _source?.RemoveHook(WndProc);
         _source = null;
         base.OnClosed(e);
