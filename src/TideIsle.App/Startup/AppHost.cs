@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using TideIsle.App.Shell;
+using TideIsle.Core;
 using TideIsle.Platform.Logging;
 using TideIsle.Platform.SingleInstance;
 using TideIsle.Platform.Startup;
@@ -19,6 +20,7 @@ public sealed class AppHost : IDisposable
     private SingleInstanceGuard? _guard;
     private IslandShell? _shell;
     private TrayIcon? _tray;
+    private ActivityCenter? _activityCenter;
 
     public void Start(Application app)
     {
@@ -45,9 +47,12 @@ public sealed class AppHost : IDisposable
 
         RegisterGlobalExceptionHandlers(app);
 
+        // ActivityCenter 是唯一的状态源，窗口只订阅它的变化（计划 §4.4 的强约束）
+        _activityCenter = new ActivityCenter();
         _shell = new IslandShell(safeMode);
+        _shell.BindActivityCenter(_activityCenter);
         _shell.Show();
-        _shell.PositionOnPrimaryDisplay();
+        _shell.PositionTopCenter();
 
         _logger.Info("启动完成：胶囊窗口已显示。");
 
@@ -68,12 +73,14 @@ public sealed class AppHost : IDisposable
         _guard.StartListening(ActivateShell);
         SetupTray();
 
-        // 故障注入：TIDEISLE_FAULT_INJECT=1 时在 UI 线程抛未处理异常，用于验证 T-1.7 的兜底路径
+#if DEBUG
+        // 仅 Debug 构建保留的故障注入，用于验证 T-1.7 的兜底路径；Release 构建里不存在这段代码。
         if (Environment.GetEnvironmentVariable("TIDEISLE_FAULT_INJECT") == "1")
         {
             app.Dispatcher.BeginInvoke(new Action(() =>
                 throw new InvalidOperationException("故障注入：模拟未处理异常。")));
         }
+#endif
 
         if (safeMode)
         {
@@ -100,6 +107,11 @@ public sealed class AppHost : IDisposable
         _tray.AutoStartStateProvider = AutoStartService.IsEnabled;
         _tray.ShowRequested += (_, _) => ActivateShell();
         _tray.ExitRequested += (_, _) => Shutdown();
+        _tray.ResetStartupHealthRequested += (_, _) =>
+        {
+            _health.Reset();
+            _logger.Info("启动失败计数已手动复位，下次启动为正常模式。");
+        };
         _tray.AutoStartToggled += (_, enabled) =>
         {
             try
@@ -145,8 +157,8 @@ public sealed class AppHost : IDisposable
                 _shell.Show();
             }
 
-            _shell.PositionOnPrimaryDisplay();
-            _shell.Topmost = true;
+            // 定位与置顶都由 IslandShell 自己负责，这里不重复实现
+            _shell.PositionTopCenter();
         });
     }
 
@@ -175,6 +187,7 @@ public sealed class AppHost : IDisposable
     {
         _tray?.Dispose();
         _tray = null;
+        _activityCenter = null;
         _shell?.Close();
         _shell = null;
         _guard?.Dispose();
