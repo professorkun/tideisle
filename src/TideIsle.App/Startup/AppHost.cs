@@ -333,6 +333,8 @@ public sealed class AppHost : IDisposable
         };
     }
 
+    private string _lastMediaKey = string.Empty;
+
     private void OnMediaChanged(MediaSessionInfo? info)
     {
         _shell?.View.SetMedia(info);
@@ -340,11 +342,19 @@ public sealed class AppHost : IDisposable
         if (info is null)
         {
             _shell?.View.SetCollapsedText("潮汐岛");
+            _lastMediaKey = string.Empty;
             return;
         }
 
         _shell?.View.SetCollapsedText(info.OneLine);
-        _logger.Info($"媒体会话：{info.Title} / {info.Artist} / 播放中={info.IsPlaying} / 封面={(info.CoverArt?.Length ?? 0)}字节");
+
+        // 只在曲目/播放状态变化时记一行，避免每 2 秒刷新都写日志（S2 空闲 CPU/IO 判据）
+        var key = info.Title + "|" + info.Artist + "|" + info.IsPlaying;
+        if (key != _lastMediaKey)
+        {
+            _lastMediaKey = key;
+            _logger.Info($"媒体会话：{info.Title} / {info.Artist} / 播放中={info.IsPlaying} / 封面={(info.CoverArt?.Length ?? 0)}字节");
+        }
     }
 
     private void OnMetricsUpdated(SystemMetrics metrics)

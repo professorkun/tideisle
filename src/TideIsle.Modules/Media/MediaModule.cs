@@ -143,8 +143,31 @@ public sealed class MediaModule : IMediaSource, IDisposable
     private void OnCurrentSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
         => _ = RefreshAsync();
 
+    private byte[]? _cachedCover;
+    private string _cachedCoverKey = string.Empty;
+
     private void Publish(MediaSessionInfo? info)
     {
+        if (info is not null)
+        {
+            // 封面按「标题|艺术家」复用，避免每次轮询都重新解码几百 KB 的图片（S2 内存判据）
+            var key = info.Title + "|" + info.Artist;
+            if (key == _cachedCoverKey)
+            {
+                info = info with { CoverArt = _cachedCover };
+            }
+            else
+            {
+                _cachedCoverKey = key;
+                _cachedCover = info.CoverArt;
+            }
+        }
+        else
+        {
+            _cachedCoverKey = string.Empty;
+            _cachedCover = null;
+        }
+
         Current = info;
         SessionChanged?.Invoke(this, info);
     }
