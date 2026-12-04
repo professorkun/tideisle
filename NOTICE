@@ -1,0 +1,10 @@
+潮汐岛 TideIsle
+Copyright 2026 潮汐岛 TideIsle 项目贡献者
+
+本产品包含由潮汐岛 TideIsle 项目贡献者开发的软件。
+
+本项目采用 Apache License 2.0 授权，许可证全文见同目录 LICENSE 文件，
+或访问 http://www.apache.org/licenses/LICENSE-2.0 。
+
+第三方组件与其许可证登记在 THIRD-PARTY-NOTICES.md（M3 的 T-3.3 建立）；
+截至 M1，本项目未引入任何第三方代码，仅引用 .NET 平台自带的程序集。
