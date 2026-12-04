@@ -21,6 +21,7 @@ public sealed class TrayIcon : IDisposable
     private const int MenuAutoStartId = 2;
     private const int MenuResetHealthId = 3;
     private const int MenuExitId = 4;
+    private const int MenuSettingsId = 5;
 
     private readonly IntPtr _hwnd;
     private readonly string _tooltip;
@@ -44,6 +45,9 @@ public sealed class TrayIcon : IDisposable
 
     /// <summary>托盘菜单里「复位启动计数」被点击，用于手动退出安全模式。</summary>
     public event EventHandler? ResetStartupHealthRequested;
+
+    /// <summary>托盘菜单里「设置」被点击（T-2.6 的入口）。</summary>
+    public event EventHandler? SettingsRequested;
 
     /// <summary>读当前自启状态，菜单勾选要显示它。</summary>
     public Func<bool>? AutoStartStateProvider { get; set; }
@@ -113,6 +117,7 @@ public sealed class TrayIcon : IDisposable
                 autoStartOn ? "✓ 开机自启" : "开机自启");
 
             NativeMethods.AppendMenu(menu, NativeMethods.MF_SEPARATOR, UIntPtr.Zero, null);
+            NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuSettingsId), "设置…");
             NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuResetHealthId), "复位启动计数（退出安全模式）");
             NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuExitId), "退出");
 
@@ -140,6 +145,10 @@ public sealed class TrayIcon : IDisposable
 
                 case MenuResetHealthId:
                     ResetStartupHealthRequested?.Invoke(this, EventArgs.Empty);
+                    break;
+
+                case MenuSettingsId:
+                    SettingsRequested?.Invoke(this, EventArgs.Empty);
                     break;
 
                 case MenuExitId:

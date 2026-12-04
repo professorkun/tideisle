@@ -8,4 +8,10 @@
     <RootNamespace>TideIsle.Core</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- 外壳需要调用 ActivityCenter 的 internal Apply（外部输入统一走状态机，§4.4） -->
+    <InternalsVisibleTo Include="TideIsle" />
+    <InternalsVisibleTo Include="TideIsle.Core.Tests" />
+  </ItemGroup>
+
 </Project>
