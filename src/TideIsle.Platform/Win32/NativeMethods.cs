@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace TideIsle.Platform.Win32;
 
 /// <summary>Win32 互操作入口。全部集中在 `Platform`，上层不直接 P/Invoke。</summary>
-public static class NativeMethods
+public static partial class NativeMethods
 {
     public const int GWL_EXSTYLE = -20;
 
