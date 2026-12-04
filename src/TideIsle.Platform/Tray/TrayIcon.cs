@@ -4,8 +4,12 @@ using TideIsle.Platform.Win32;
 namespace TideIsle.Platform.Tray;
 
 /// <summary>
-/// 托盘图标与右键菜单（计划 F-09 / T-1.6）。图标用系统自带 IDI_APPLICATION，
-/// 不引入 System.Drawing，也不从参考项目取资源。
+/// 托盘图标与右键菜单（计划 F-09 / T-1.6）。图标用系统自带 IDI_APPLICATION，不从参考项目取资源。
+///
+/// 为什么手写 Shell_NotifyIcon 而不用 <c>System.Windows.Forms.NotifyIcon</c>：
+/// 引入 WinForms 共享框架（<c>UseWindowsForms</c>）会把整个 WinForms 程序集拖进自包含产物，
+/// 而本项目只需要「一个图标 + 一个右键菜单」；手写 Win32 的代码量约 150 行，无额外程序集。
+/// 若将来托盘交互变复杂（气泡通知、多图标），再评估换成 WinForms 并补 ADR。
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
@@ -15,7 +19,8 @@ public sealed class TrayIcon : IDisposable
     private const uint IconId = 1;
     private const int MenuShowId = 1;
     private const int MenuAutoStartId = 2;
-    private const int MenuExitId = 3;
+    private const int MenuResetHealthId = 3;
+    private const int MenuExitId = 4;
 
     private readonly IntPtr _hwnd;
     private readonly string _tooltip;
@@ -36,6 +41,9 @@ public sealed class TrayIcon : IDisposable
 
     /// <summary>托盘菜单里「开机自启」被切换，参数是切换后的状态。</summary>
     public event EventHandler<bool>? AutoStartToggled;
+
+    /// <summary>托盘菜单里「复位启动计数」被点击，用于手动退出安全模式。</summary>
+    public event EventHandler? ResetStartupHealthRequested;
 
     /// <summary>读当前自启状态，菜单勾选要显示它。</summary>
     public Func<bool>? AutoStartStateProvider { get; set; }
@@ -105,6 +113,7 @@ public sealed class TrayIcon : IDisposable
                 autoStartOn ? "✓ 开机自启" : "开机自启");
 
             NativeMethods.AppendMenu(menu, NativeMethods.MF_SEPARATOR, UIntPtr.Zero, null);
+            NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuResetHealthId), "复位启动计数（退出安全模式）");
             NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuExitId), "退出");
 
             NativeMethods.GetCursorPos(out var cursor);
@@ -127,6 +136,10 @@ public sealed class TrayIcon : IDisposable
 
                 case MenuAutoStartId:
                     AutoStartToggled?.Invoke(this, !autoStartOn);
+                    break;
+
+                case MenuResetHealthId:
+                    ResetStartupHealthRequested?.Invoke(this, EventArgs.Empty);
                     break;
 
                 case MenuExitId:
