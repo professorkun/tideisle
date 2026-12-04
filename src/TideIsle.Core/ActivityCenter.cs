@@ -1,0 +1,181 @@
+namespace TideIsle.Core;
+
+/// <summary>状态迁移事件参数。</summary>
+public sealed class IslandStateChangedEventArgs : EventArgs
+{
+    public IslandStateChangedEventArgs(IslandState from, IslandState to)
+    {
+        From = from;
+        To = to;
+    }
+
+    public IslandState From { get; }
+
+    public IslandState To { get; }
+}
+
+/// <summary>
+/// 胶囊状态机与活动队列。<see cref="IslandState"/> 只能由本类型改动——
+/// 这是 <c>docs/项目初始计划.md</c> §4.4 规定的项目唯一强约束，UI 不许自行改状态。
+/// </summary>
+public sealed class ActivityCenter
+{
+    /// <summary>Compact-Notice 停留时长（§4.4：3 秒超时回落到 Collapsed）。</summary>
+    public static readonly TimeSpan NoticeDuration = TimeSpan.FromSeconds(3);
+
+    private readonly IIslandClock _clock;
+    private readonly List<Activity> _activities = new();
+
+    private Activity? _currentNotice;
+    private DateTimeOffset _noticeExpiresAt;
+    private bool _isFullscreen;
+
+    public ActivityCenter(IIslandClock? clock = null)
+    {
+        _clock = clock ?? SystemClock.Instance;
+    }
+
+    /// <summary>当前形态。只读，写入路径只有本类型内部的 <see cref="SetState"/>。</summary>
+    public IslandState State { get; private set; } = IslandState.Collapsed;
+
+    /// <summary>尚未完成的活动，按加入顺序排列。</summary>
+    public IReadOnlyList<Activity> Activities => _activities;
+
+    /// <summary>当前占用 Compact-Notice 的活动，没有则为 null。</summary>
+    public Activity? CurrentNotice => _currentNotice;
+
+    /// <summary>形态变化时触发。订阅方只读，不得回写状态。</summary>
+    public event EventHandler<IslandStateChangedEventArgs>? StateChanged;
+
+    /// <summary>用户悬停或快捷键：Collapsed → Expanded。其他形态忽略。</summary>
+    public void RequestExpand()
+    {
+        if (State != IslandState.Collapsed)
+        {
+            return;
+        }
+
+        SetState(IslandState.Expanded);
+    }
+
+    /// <summary>失焦或点击空白：Expanded → Collapsed。其他形态忽略。</summary>
+    public void RequestCollapse()
+    {
+        if (State != IslandState.Expanded)
+        {
+            return;
+        }
+
+        SetState(IslandState.Collapsed);
+    }
+
+    /// <summary>活动到达。只在 Collapsed / Compact-Notice 时影响形态。</summary>
+    public void Push(Activity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+
+        _activities.Add(activity);
+
+        if (_isFullscreen)
+        {
+            return;
+        }
+
+        switch (State)
+        {
+            case IslandState.Collapsed:
+                ShowNotice(activity);
+                break;
+
+            case IslandState.CompactNotice:
+                if (_currentNotice is null || activity.Priority >= _currentNotice.Priority)
+                {
+                    ShowNotice(activity);
+                }
+
+                break;
+
+            // Expanded 已经在展示内容；Hidden 期间不许弹出来。
+            default:
+                break;
+        }
+    }
+
+    /// <summary>活动完成。撤下的是当前通知时，按超时规则回落到 Collapsed。</summary>
+    public void Complete(string activityId)
+    {
+        ArgumentNullException.ThrowIfNull(activityId);
+
+        var removed = _activities.RemoveAll(a => a.Id == activityId);
+        if (removed == 0)
+        {
+            return;
+        }
+
+        if (_currentNotice is not null && _currentNotice.Id == activityId)
+        {
+            _currentNotice = null;
+            if (State == IslandState.CompactNotice)
+            {
+                SetState(IslandState.Collapsed);
+            }
+        }
+    }
+
+    /// <summary>全屏状态变化：进入全屏 → Hidden；退出全屏 → Collapsed。</summary>
+    public void SetFullscreen(bool isFullscreen)
+    {
+        if (_isFullscreen == isFullscreen)
+        {
+            return;
+        }
+
+        _isFullscreen = isFullscreen;
+
+        if (isFullscreen)
+        {
+            _currentNotice = null;
+            SetState(IslandState.Hidden);
+        }
+        else
+        {
+            SetState(IslandState.Collapsed);
+        }
+    }
+
+    /// <summary>时间推进。Compact-Notice 满 3 秒回落到 Collapsed。</summary>
+    public void Tick()
+    {
+        if (State != IslandState.CompactNotice)
+        {
+            return;
+        }
+
+        if (_clock.Now < _noticeExpiresAt)
+        {
+            return;
+        }
+
+        _currentNotice = null;
+        SetState(IslandState.Collapsed);
+    }
+
+    private void ShowNotice(Activity activity)
+    {
+        _currentNotice = activity;
+        _noticeExpiresAt = _clock.Now + NoticeDuration;
+        SetState(IslandState.CompactNotice);
+    }
+
+    private void SetState(IslandState next)
+    {
+        if (State == next)
+        {
+            return;
+        }
+
+        var previous = State;
+        State = next;
+        StateChanged?.Invoke(this, new IslandStateChangedEventArgs(previous, next));
+    }
+}
