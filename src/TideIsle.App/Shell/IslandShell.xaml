@@ -1,6 +1,7 @@
 <Window x:Class="TideIsle.App.Shell.IslandShell"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:TideIsle.App.Shell"
         Title="TideIsle"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -17,14 +18,10 @@
         SnapsToDevicePixels="True">
     <Border x:Name="CapsuleBorder"
             CornerRadius="14"
-            Background="#E6101014"
-            BorderBrush="#33FFFFFF"
-            BorderThickness="1">
-        <TextBlock x:Name="CaptionText"
-                   Text="潮汐岛"
-                   Foreground="#CCFFFFFF"
-                   FontSize="11"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
+            Background="{DynamicResource IslandBackgroundBrush}"
+            BorderBrush="{DynamicResource IslandBorderBrush}"
+            BorderThickness="1"
+            ClipToBounds="True">
+        <shell:IslandView x:Name="IslandContent" />
     </Border>
 </Window>

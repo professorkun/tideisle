@@ -160,6 +160,13 @@ public sealed class ActivityCenter
         SetState(IslandState.Collapsed);
     }
 
+    /// <summary>
+    /// 由外壳（<c>IslandShell</c>）把状态变化回填给状态机之外的观察者时用不到；
+    /// 但「全屏检测」「设置界面」等外部输入需要一条统一入口，因此这里开一个仅程序集内可见的方法，
+    /// 仍然不向 UI 暴露公开 setter（§4.4：状态只能由 ActivityCenter 发起）。
+    /// </summary>
+    internal void Apply(IslandState next) => SetState(next);
+
     private void ShowNotice(Activity activity)
     {
         _currentNotice = activity;
