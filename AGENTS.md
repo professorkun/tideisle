@@ -12,6 +12,7 @@ Windows 10/11 顶部常驻悬浮胶囊：媒体控制、系统状态、通知聚
 
 - **每完成一个任务，必须向知识库写一条进度记录**（任务名/完成内容/产出位置/遗留问题/下一步/日期）。落点与格式见 `docs/进度记录规范.md`。不攒、不问、不省略。
 - **第三方开源代码不复制进本仓库**，只记录地址与许可证；确需引入时用 `vendor:` 提交并在 `docs/参考项目调研.md` 与 `THIRD-PARTY-NOTICES.md` 登记。
+- **灵动岛相关模块优先借鉴调研中开源项目的成熟做法，不再按计划从零自建**：`docs/参考项目调研.md` 点名了具体项目与模块的（如 Atoll 的 `MainWindow.*.cs` 分部类拆法、d-island 的 `StateController.cs`/`GpuBlurBackdrop.cs`、Lumen 的全屏检测），按其对口做法实现；调研覆盖不到或只给文件名没有具体做法的，保留现有实现并注明缺口出处，不臆造替代方案。
 - **GPL/AGPL 项目零复制**（fly-island、Fuyu、eIsland、andrealo20/crest、HeyyCzer、NoraBar、WinOrbit）；**许可证无法确认的项目不读实现细节**（WinLand、Poni、island、wizzly、mihailkotovski、rajsriv、Pill、adityasrivastava、clearw5）。
 - 提交前逐项 `git status --porcelain` 确认，**禁止 `git add -A`**；只 `git add -- <自己改的路径>`。
 - 新依赖必须写 ADR（`docs/决策/`），说明为什么不用现成方案、许可证能否商用、不选它会怎样。

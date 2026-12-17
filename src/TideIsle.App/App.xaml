@@ -27,6 +27,51 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+
+            <!-- 收起按钮：系统应用最小化的短横线样式。
+                 尺寸与交互取自 fly-island 的 .island-window-button（26×34 热区、16px 图标、
+                 悬停 10% 白底、圆角 6、悬停时图标上移 1px）。 -->
+            <Style x:Key="IslandMinimizeButton" TargetType="Button">
+                <Setter Property="Width" Value="26" />
+                <Setter Property="Height" Value="34" />
+                <Setter Property="Margin" Value="2,0,0,0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{DynamicResource IslandSubTextBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <Border x:Name="HoverBox"
+                                        Margin="1,5"
+                                        CornerRadius="6"
+                                        Background="Transparent" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="HoverBox" Property="Background" Value="#1AFFFFFF" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="HoverBox" Property="Background" Value="#1AFFFFFF" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="ContentTemplate">
+                    <Setter.Value>
+                        <DataTemplate>
+                            <!-- 16px 短横线：与系统最小化图标同形 -->
+                            <Grid Width="16" Height="16">
+                                <Rectangle Width="10" Height="1.6" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" RadiusX="0.8" RadiusY="0.8" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

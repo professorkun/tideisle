@@ -4,14 +4,15 @@ using TideIsle.Platform.Win32;
 namespace TideIsle.Platform.Monitoring;
 
 /// <summary>
-/// 系统状态采样（F-06 / T-2.2）。全部走 Win32 计数器，**不引入第三方包**。
+/// 系统状态采样（F-06 / T-2.2）。全部走 Win32 计数器，**不引入第三方包**：
 /// CPU 用 <c>GetSystemTimes</c> 的增量，内存用 <c>GlobalMemoryStatusEx</c>，
-/// 网速用 <c>NetworkInterface</c> 累计字节差，电量用 <c>GetSystemPowerStatus</c>。
+/// 网速用 <c>NetworkInterface</c> 累计字节差，GPU 用 <c>GpuSampler</c>（PDH 的 GPU Engine 计数器）。
 /// 本类无锁读、只保存上一次采样值，调用方负责在后台线程按周期调用（§4.1）。
 /// </summary>
-public sealed class SystemSampler
+public sealed class SystemSampler : IDisposable
 {
     private readonly object _gate = new();
+    private readonly GpuSampler _gpu = new();
 
     private ulong _lastIdle;
     private ulong _lastKernel;
@@ -31,9 +32,16 @@ public sealed class SystemSampler
             var cpu = SampleCpu();
             var (usedMb, totalMb) = SampleMemory();
             var (down, up) = SampleNetwork();
-            var (battery, charging) = SampleBattery();
+            var gpu = _gpu.Sample();
 
-            return new TideIsle.Core.Monitoring.SystemMetrics(cpu, usedMb, totalMb, down, up, battery, charging);
+            return new TideIsle.Core.Monitoring.SystemMetrics(
+                cpu,
+                usedMb,
+                totalMb,
+                down,
+                up,
+                gpu,
+                _gpu.GpuName);
         }
     }
 
@@ -146,19 +154,5 @@ public sealed class SystemSampler
         return (down, up);
     }
 
-    private static (int? Percent, bool Charging) SampleBattery()
-    {
-        if (!NativeMethods.GetSystemPowerStatus(out var status))
-        {
-            return (null, false);
-        }
-
-        if (status.BatteryLifePercent == NativeMethods.STATUS_UNKNOWN)
-        {
-            return (null, false);
-        }
-
-        var charging = status.ACLineStatus == 1;
-        return (status.BatteryLifePercent, charging);
-    }
+    public void Dispose() => _gpu.Dispose();
 }

@@ -226,6 +226,34 @@ public sealed class AppHost : IDisposable
             _logger.Info("演示序列已启动（DEBUG，TIDEISLE_DEMO=1）。");
         }
 
+        // 仅 Debug 构建保留：完全收起/恢复的自动化验证钩子（真实鼠标移动会干扰脚本，
+        // 这里按固定时序推进状态机，供截图与日志取证）。Release 构建里不存在这段代码。
+        if (Environment.GetEnvironmentVariable("TIDEISLE_TUCK_DEMO") == "1")
+        {
+            void After(int ms, Action action)
+            {
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    action();
+                };
+                timer.Start();
+            }
+
+            After(2500, () =>
+            {
+                _activityCenter?.RequestTuck();
+                _logger.Info("完全收起演示：已请求 RequestTuck。");
+            });
+            After(6000, () =>
+            {
+                _activityCenter?.RequestExpand();
+                _logger.Info("完全收起演示：已请求 RequestExpand（应回到展开态）。");
+            });
+            _logger.Info("完全收起演示已启动（DEBUG，TIDEISLE_TUCK_DEMO=1）。");
+        }
+
         // 仅 Debug 构建保留的故障注入，用于验证 T-1.7 的兜底路径；Release 构建里不存在这段代码。
         if (Environment.GetEnvironmentVariable("TIDEISLE_FAULT_INJECT") == "1")
         {
@@ -241,6 +269,7 @@ public sealed class AppHost : IDisposable
 
         // 媒体（T-2.1）
         _media = new MediaModule();
+        _media.Log = message => _logger.Info(message);
         _media.SessionChanged += (_, info) => Post(() => OnMediaChanged(info));
         if (settings.MediaModuleEnabled)
         {
@@ -330,6 +359,13 @@ public sealed class AppHost : IDisposable
         {
             _ = _media?.NextAsync();
             _logger.Info("媒体控制：请求下一首。");
+        };
+
+        // 展开面板右上角的收起按钮：走原有收起链路，由 ActivityCenter 决定是否真的切形态
+        _shell.View.CollapseRequested += (_, _) =>
+        {
+            _logger.Info("界面按钮：请求收起。");
+            _activityCenter?.RequestCollapse();
         };
     }
 
@@ -454,6 +490,12 @@ public sealed class AppHost : IDisposable
         {
             _shell?.ApplySettings(settings);
 
+            // 「完全收起」关掉时，若当前正停在完全收起态，回到普通收起态
+            if (!settings.FullyCollapsedEnabled && _activityCenter?.State == IslandState.Tucked)
+            {
+                _activityCenter.Apply(IslandState.Collapsed);
+            }
+
             // 模块开关实际生效（T-2.6 验收第 ② 条）
             if (settings.SystemMonitorEnabled)
             {
@@ -510,6 +552,11 @@ public sealed class AppHost : IDisposable
         _tray.ShowRequested += (_, _) => ActivateShell();
         _tray.ExitRequested += (_, _) => Shutdown();
         _tray.SettingsRequested += (_, _) => ShowSettingsWindow();
+        _tray.TuckRequested += (_, _) =>
+        {
+            _shell.RequestTuck();
+            _logger.Info("托盘菜单：完全收起。");
+        };
         _tray.ResetStartupHealthRequested += (_, _) =>
         {
             _health.Reset();

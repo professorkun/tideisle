@@ -84,5 +84,6 @@ public sealed class MonitorModule : IDisposable
     public void Dispose()
     {
         Stop();
+        _sampler.Dispose();
     }
 }

@@ -47,6 +47,24 @@ public class MvpCoreTests
     }
 
     [Fact]
+    public void Settings_FullyCollapsed_DefaultsToEnabled()
+    {
+        Assert.True(new IslandSettings().FullyCollapsedEnabled);
+    }
+
+    [Fact]
+    public void Settings_Shape_DefaultsToCapsule_AndResetsUndefined()
+    {
+        Assert.Equal(IslandShape.Capsule, new IslandSettings().Shape);
+
+        var invalid = new IslandSettings { Shape = (IslandShape)99 };
+        invalid.Normalize();
+        Assert.Equal(IslandShape.Capsule, invalid.Shape);
+
+        Assert.Equal(IslandShape.Box, new IslandSettings { Shape = IslandShape.Box }.Normalize().Shape);
+    }
+
+    [Fact]
     public void Settings_Clone_IsIndependent()
     {
         var original = new IslandSettings { SampleIntervalMs = 500 };
@@ -58,23 +76,24 @@ public class MvpCoreTests
     }
 
     [Fact]
-    public void Metrics_BatteryText_ShowsDashWhenNoBattery()
+    public void Metrics_GpuText_ShowsDashWhenUnavailable()
     {
-        var metrics = new SystemMetrics(10, 100, 1000, 0, 0, null, false);
-        Assert.Equal("—", metrics.BatteryText);
+        var metrics = new SystemMetrics(10, 100, 1000, 0, 0, null, string.Empty);
+        Assert.Equal("—", metrics.GpuText);
     }
 
     [Fact]
-    public void Metrics_BatteryText_ShowsPercent()
+    public void Metrics_GpuText_ShowsPercent()
     {
-        var metrics = new SystemMetrics(10, 100, 1000, 0, 0, 87, true);
-        Assert.Equal("87%", metrics.BatteryText);
+        var metrics = new SystemMetrics(10, 100, 1000, 0, 0, 37, "NVIDIA GeForce RTX 3050 Laptop GPU");
+        Assert.Equal("37%", metrics.GpuText);
+        Assert.Equal("NVIDIA GeForce RTX 3050 Laptop GPU", metrics.GpuName);
     }
 
     [Fact]
     public void Metrics_MemoryPercent_HandlesZeroTotal()
     {
-        var metrics = new SystemMetrics(0, 0, 0, 0, 0, null, false);
+        var metrics = new SystemMetrics(0, 0, 0, 0, 0, null, string.Empty);
         Assert.Equal(0, metrics.MemoryPercent);
     }
 
@@ -84,7 +103,7 @@ public class MvpCoreTests
     [InlineData(3 * 1024 * 1024, "3.00 MB/s")]
     public void Metrics_RateFormatting(double bytesPerSec, string expected)
     {
-        var metrics = new SystemMetrics(0, 0, 1000, bytesPerSec, bytesPerSec, null, false);
+        var metrics = new SystemMetrics(0, 0, 1000, bytesPerSec, bytesPerSec, null, string.Empty);
         Assert.Equal(expected, metrics.DownloadText);
     }
 

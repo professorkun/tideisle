@@ -3,23 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ClipToBounds="True">
     <Grid>
-        <!-- 收起态：一行文字 + 四个微型条形 -->
-        <Grid x:Name="CollapsedRow" Margin="12,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <!-- 收起态：一行文字 + 四个微型条形（CPU / 内存 / 网络 / GPU）。
+             胶囊与方框两种形态用同一份内容与交互，只是外层几何不同（见 IslandShell）。
+             整组内容居中：胶囊的小方框主体与方框的大圆角体都能装下同一份内容。 -->
+        <Grid x:Name="CollapsedRow" Margin="8,0">
+            <StackPanel x:Name="CollapsedContent"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
 
             <TextBlock x:Name="CollapsedText"
-                       Grid.Column="0"
                        Text="潮汐岛"
                        Foreground="{DynamicResource IslandTextBrush}"
-                       FontSize="11"
+                       FontSize="12"
+                       FontWeight="SemiBold"
                        TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center" />
+                       VerticalAlignment="Center"
+                       MaxWidth="70" />
 
             <StackPanel x:Name="MiniBars"
-                        Grid.Column="1"
                         Orientation="Horizontal"
                         VerticalAlignment="Center"
                         Margin="8,0,0,0">
@@ -35,7 +37,8 @@
                 <Border x:Name="BarCpu"><Border.Child><Rectangle Fill="{DynamicResource IslandBarBrush}" VerticalAlignment="Bottom" Height="3" /></Border.Child></Border>
                 <Border x:Name="BarMem"><Border.Child><Rectangle Fill="{DynamicResource IslandBarBrush}" VerticalAlignment="Bottom" Height="3" /></Border.Child></Border>
                 <Border x:Name="BarNet"><Border.Child><Rectangle Fill="{DynamicResource IslandBarBrush}" VerticalAlignment="Bottom" Height="3" /></Border.Child></Border>
-                <Border x:Name="BarBat"><Border.Child><Rectangle Fill="{DynamicResource IslandBarBrush}" VerticalAlignment="Bottom" Height="3" /></Border.Child></Border>
+                <Border x:Name="BarGpu"><Border.Child><Rectangle Fill="{DynamicResource IslandBarBrush}" VerticalAlignment="Bottom" Height="3" /></Border.Child></Border>
+            </StackPanel>
             </StackPanel>
         </Grid>
 
@@ -60,7 +63,8 @@
                        VerticalAlignment="Center" />
         </Grid>
 
-        <!-- 展开态：媒体 + 系统状态 + 通知 -->
+        <!-- 展开态：媒体 + 系统状态（CPU / 内存 / 网络 / GPU）+ 通知。
+             两种形态共用这一份展开面板，内容与交互完全一致。 -->
         <Grid x:Name="ExpandedPanel" Margin="14,10" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -89,7 +93,7 @@
                     <TextBlock x:Name="MediaTitle"
                                Text="没有正在播放的媒体"
                                Foreground="{DynamicResource IslandTextBrush}"
-                               FontSize="12"
+                               FontSize="13"
                                FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="MediaArtist"
@@ -99,10 +103,19 @@
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <StackPanel x:Name="MediaButtons" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="PrevButton" Content="⏮" Style="{DynamicResource IslandIconButton}" Click="OnPreviousClick" />
-                    <Button x:Name="PlayPauseButton" Content="▶" Style="{DynamicResource IslandIconButton}" Click="OnPlayPauseClick" />
-                    <Button x:Name="NextButton" Content="⏭" Style="{DynamicResource IslandIconButton}" Click="OnNextClick" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel x:Name="MediaButtons" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="PrevButton" Content="⏮" Style="{DynamicResource IslandIconButton}" Click="OnPreviousClick" />
+                        <Button x:Name="PlayPauseButton" Content="▶" Style="{DynamicResource IslandIconButton}" Click="OnPlayPauseClick" />
+                        <Button x:Name="NextButton" Content="⏭" Style="{DynamicResource IslandIconButton}" Click="OnNextClick" />
+                    </StackPanel>
+
+                    <!-- 收起按钮：系统应用最小化的短横线样式（参照 fly-island 的 island-window-button：
+                         26×34 热区、16px 图标、悬停 10% 白底、圆角 6）。点击走原有收起链路。 -->
+                    <Button x:Name="CollapseButton"
+                            Style="{DynamicResource IslandMinimizeButton}"
+                            Click="OnCollapseClick"
+                            ToolTip="收起" />
                 </StackPanel>
             </Grid>
 
@@ -116,25 +129,25 @@
 
                 <UniformGrid Grid.Row="0" Rows="1" Columns="4">
                     <StackPanel>
-                        <TextBlock Text="CPU" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="9" />
-                        <TextBlock x:Name="CpuText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="14" />
+                        <TextBlock Text="CPU" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="10" />
+                        <TextBlock x:Name="CpuText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="15" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="内存" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="9" />
-                        <TextBlock x:Name="MemText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="14" />
+                        <TextBlock Text="内存" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="10" />
+                        <TextBlock x:Name="MemText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="15" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="网络" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="9" />
-                        <TextBlock x:Name="NetText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="11" />
+                        <TextBlock Text="GPU" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="10" />
+                        <TextBlock x:Name="GpuText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="15" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="电量" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="9" />
-                        <TextBlock x:Name="BatteryText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="14" />
+                        <TextBlock Text="网络" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="10" />
+                        <TextBlock x:Name="NetText" Text="—" Foreground="{DynamicResource IslandTextBrush}" FontSize="11" FontWeight="SemiBold" />
                     </StackPanel>
                 </UniformGrid>
 
                 <StackPanel Grid.Row="1" Margin="0,10,0,0">
-                    <TextBlock Text="最近通知" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="9" />
+                    <TextBlock Text="最近通知" Foreground="{DynamicResource IslandSubTextBrush}" FontSize="10" />
                     <ItemsControl x:Name="NotificationList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

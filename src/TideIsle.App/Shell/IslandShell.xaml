@@ -10,18 +10,54 @@
         Topmost="True"
         ResizeMode="NoResize"
         SizeToContent="Manual"
-        Width="180"
-        Height="28"
+        Width="128"
+        Height="27"
         Left="0"
         Top="0"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
-    <Border x:Name="CapsuleBorder"
-            CornerRadius="14"
-            Background="{DynamicResource IslandBackgroundBrush}"
-            BorderBrush="{DynamicResource IslandBorderBrush}"
-            BorderThickness="1"
-            ClipToBounds="True">
-        <shell:IslandView x:Name="IslandContent" />
-    </Border>
+    <!-- 玻璃本体（t-2.2 改造）：窗口透明 + 背景半透明 + 模糊底图 + 顶部高光 + 1px 描边。
+         层次自下而上：模糊的桌面底图 → 半透明着色（IslandBody.Background）→ 顶部高光（SheenBorder）→ 内容。
+         胶囊与方框的区别只有圆角与尺寸（见 IslandShell.Shape.cs）。 -->
+    <Grid x:Name="ShapeHost" Background="Transparent">
+        <Border x:Name="IslandBody"
+                ClipToBounds="True"
+                BorderThickness="1"
+                Background="#33141418"
+                BorderBrush="#2EFFFFFF">
+            <Grid>
+                <Image x:Name="BackdropImage"
+                       Stretch="Fill"
+                       IsHitTestVisible="False"
+                       RenderOptions.BitmapScalingMode="LowQuality">
+                    <Image.Effect>
+                        <BlurEffect x:Name="BackdropBlur" Radius="45" KernelType="Gaussian" RenderingBias="Performance" />
+                    </Image.Effect>
+                </Image>
+
+                <Border x:Name="SheenBorder" IsHitTestVisible="False" Opacity="0.132">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,0.46" MappingMode="RelativeToBoundingBox">
+                            <GradientStop Color="#FFFFFFFF" Offset="0" />
+                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+
+                <shell:IslandView x:Name="IslandContent" />
+            </Grid>
+        </Border>
+
+        <!-- 完全收起：小横条（fly-island 的 tuck line：72×5、圆角 2.5） -->
+        <Border x:Name="TuckedBar"
+                Width="72"
+                Height="5"
+                CornerRadius="2.5"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                BorderThickness="1"
+                Background="#33141418"
+                BorderBrush="#2EFFFFFF"
+                Visibility="Collapsed" />
+    </Grid>
 </Window>

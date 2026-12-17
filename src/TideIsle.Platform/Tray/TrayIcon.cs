@@ -22,6 +22,7 @@ public sealed class TrayIcon : IDisposable
     private const int MenuResetHealthId = 3;
     private const int MenuExitId = 4;
     private const int MenuSettingsId = 5;
+    private const int MenuTuckId = 6;
 
     private readonly IntPtr _hwnd;
     private readonly string _tooltip;
@@ -48,6 +49,9 @@ public sealed class TrayIcon : IDisposable
 
     /// <summary>托盘菜单里「设置」被点击（T-2.6 的入口）。</summary>
     public event EventHandler? SettingsRequested;
+
+    /// <summary>点「完全收起」被点击（t-2.2 改造新增的状态）。</summary>
+    public event EventHandler? TuckRequested;
 
     /// <summary>读当前自启状态，菜单勾选要显示它。</summary>
     public Func<bool>? AutoStartStateProvider { get; set; }
@@ -107,6 +111,7 @@ public sealed class TrayIcon : IDisposable
         try
         {
             NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuShowId), "显示胶囊");
+            NativeMethods.AppendMenu(menu, NativeMethods.MF_STRING, new UIntPtr(MenuTuckId), "完全收起");
             NativeMethods.AppendMenu(menu, NativeMethods.MF_SEPARATOR, UIntPtr.Zero, null);
 
             var autoStartOn = AutoStartStateProvider?.Invoke() ?? false;
@@ -137,6 +142,10 @@ public sealed class TrayIcon : IDisposable
             {
                 case MenuShowId:
                     ShowRequested?.Invoke(this, EventArgs.Empty);
+                    break;
+
+                case MenuTuckId:
+                    TuckRequested?.Invoke(this, EventArgs.Empty);
                     break;
 
                 case MenuAutoStartId:

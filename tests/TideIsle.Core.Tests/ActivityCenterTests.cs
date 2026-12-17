@@ -189,6 +189,56 @@ public class ActivityCenterTests
         Assert.Empty(center.Activities);
     }
 
+    // 完全收起（Tucked）：Collapsed → Tucked → Expanded
+    [Fact]
+    public void Collapsed_to_tucked_on_request_tuck()
+    {
+        var (center, _) = Create();
+
+        center.RequestTuck();
+
+        Assert.Equal(IslandState.Tucked, center.State);
+    }
+
+    [Fact]
+    public void Tucked_to_expanded_on_request_expand()
+    {
+        var (center, _) = Create();
+        center.RequestTuck();
+
+        center.RequestExpand();
+
+        Assert.Equal(IslandState.Expanded, center.State);
+    }
+
+    [Fact]
+    public void Notice_while_tucked_returns_to_tucked_after_timeout()
+    {
+        var (center, clock) = Create();
+        center.RequestTuck();
+
+        center.Push(Notice("a1"));
+        Assert.Equal(IslandState.CompactNotice, center.State);
+
+        clock.Advance(TimeSpan.FromSeconds(4));
+        center.Tick();
+
+        Assert.Equal(IslandState.Tucked, center.State);
+    }
+
+    [Fact]
+    public void Fullscreen_exit_returns_to_tucked()
+    {
+        var (center, _) = Create();
+        center.RequestTuck();
+
+        center.SetFullscreen(true);
+        Assert.Equal(IslandState.Hidden, center.State);
+
+        center.SetFullscreen(false);
+        Assert.Equal(IslandState.Tucked, center.State);
+    }
+
     [Fact]
     public void State_changed_event_reports_from_and_to()
     {

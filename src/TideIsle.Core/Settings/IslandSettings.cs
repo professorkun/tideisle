@@ -24,6 +24,16 @@ public enum IslandMaterial
     Mica = 2,
 }
 
+/// <summary>外形样式：圆胶囊 / 顶部方框。切换后窗口尺寸、圆角与动画都跟随这个值。</summary>
+public enum IslandShape
+{
+    /// <summary>胶囊：贴顶居中、两端半圆的细条（默认，沿用原有外观）。</summary>
+    Capsule = 0,
+
+    /// <summary>方框：贴顶居中的矩形块，圆角更小、收起与展开都比胶囊更大。</summary>
+    Box = 1,
+}
+
 /// <summary>
 /// 用户可配置项。<see cref="IslandSettings.Normalize"/> 负责把越界值夹回合法区间，
 /// 读盘失败或旧版本缺字段时一律用默认值，不允许因为配置坏掉而崩（R-05 的同口径）。
@@ -54,6 +64,15 @@ public sealed class IslandSettings
     /// <summary>材质档位。内部开关，设置界面不暴露。</summary>
     public IslandMaterial Material { get; set; } = IslandMaterial.Black;
 
+    /// <summary>外形样式，默认胶囊。</summary>
+    public IslandShape Shape { get; set; } = IslandShape.Capsule;
+
+    /// <summary>
+    /// 是否允许「完全收起」：只留一枚很小的实体（t-2.2 改造新增）。
+    /// 关闭时收起态就是收起态，不会再缩到最小。
+    /// </summary>
+    public bool FullyCollapsedEnabled { get; set; } = true;
+
     /// <summary>把越界值夹回合法区间。任何读盘路径都必须先过这一关。</summary>
     public IslandSettings Normalize()
     {
@@ -70,6 +89,11 @@ public sealed class IslandSettings
         if (!Enum.IsDefined(Material))
         {
             Material = IslandMaterial.Black;
+        }
+
+        if (!Enum.IsDefined(Shape))
+        {
+            Shape = IslandShape.Capsule;
         }
 
         SampleIntervalMs = Math.Clamp(SampleIntervalMs, 200, 10000);

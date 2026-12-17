@@ -30,6 +30,12 @@ public sealed class ActivityCenter
     private DateTimeOffset _noticeExpiresAt;
     private bool _isFullscreen;
 
+    /// <summary>通知播完后回哪儿：Collapsed 或 Tucked（完全收起时来的通知，播完仍保持完全收起）。</summary>
+    private IslandState _afterNotice = IslandState.Collapsed;
+
+    /// <summary>进全屏前的形态；退出全屏时回到这里（Expanded 仍按 §4.4 回 Collapsed）。</summary>
+    private IslandState _beforeFullscreen = IslandState.Collapsed;
+
     public ActivityCenter(IIslandClock? clock = null)
     {
         _clock = clock ?? SystemClock.Instance;
@@ -47,10 +53,10 @@ public sealed class ActivityCenter
     /// <summary>形态变化时触发。订阅方只读，不得回写状态。</summary>
     public event EventHandler<IslandStateChangedEventArgs>? StateChanged;
 
-    /// <summary>用户悬停或快捷键：Collapsed → Expanded。其他形态忽略。</summary>
+    /// <summary>用户悬停或快捷键：Collapsed / Tucked → Expanded。其他形态忽略。</summary>
     public void RequestExpand()
     {
-        if (State != IslandState.Collapsed)
+        if (State is not (IslandState.Collapsed or IslandState.Tucked))
         {
             return;
         }
@@ -69,7 +75,21 @@ public sealed class ActivityCenter
         SetState(IslandState.Collapsed);
     }
 
-    /// <summary>活动到达。只在 Collapsed / Compact-Notice 时影响形态。</summary>
+    /// <summary>
+    /// 完全收起：只剩一枚很小的实体，鼠标靠近或点它就回来（<c>Tucked</c>）。
+    /// 展开态与收起态都能进；已在完全收起或全屏隐藏时不重复迁移。
+    /// </summary>
+    public void RequestTuck()
+    {
+        if (State is IslandState.Hidden or IslandState.Tucked)
+        {
+            return;
+        }
+
+        SetState(IslandState.Tucked);
+    }
+
+    /// <summary>活动到达。只在 Collapsed / Tucked / Compact-Notice 时影响形态。</summary>
     public void Push(Activity activity)
     {
         ArgumentNullException.ThrowIfNull(activity);
@@ -84,6 +104,9 @@ public sealed class ActivityCenter
         switch (State)
         {
             case IslandState.Collapsed:
+            case IslandState.Tucked:
+                // 完全收起时来的通知，播完仍然回到完全收起（用户就是要它待着）
+                _afterNotice = State == IslandState.Tucked ? IslandState.Tucked : IslandState.Collapsed;
                 ShowNotice(activity);
                 break;
 
@@ -101,7 +124,7 @@ public sealed class ActivityCenter
         }
     }
 
-    /// <summary>活动完成。撤下的是当前通知时，按超时规则回落到 Collapsed。</summary>
+    /// <summary>活动完成。撤下的是当前通知时，按超时规则回落到 Collapsed / Tucked。</summary>
     public void Complete(string activityId)
     {
         ArgumentNullException.ThrowIfNull(activityId);
@@ -117,12 +140,12 @@ public sealed class ActivityCenter
             _currentNotice = null;
             if (State == IslandState.CompactNotice)
             {
-                SetState(IslandState.Collapsed);
+                SetState(_afterNotice);
             }
         }
     }
 
-    /// <summary>全屏状态变化：进入全屏 → Hidden；退出全屏 → Collapsed。</summary>
+    /// <summary>全屏状态变化：进入全屏 → Hidden；退出全屏 → 回到进全屏前的形态。</summary>
     public void SetFullscreen(bool isFullscreen)
     {
         if (_isFullscreen == isFullscreen)
@@ -135,15 +158,21 @@ public sealed class ActivityCenter
         if (isFullscreen)
         {
             _currentNotice = null;
+            if (State != IslandState.Hidden)
+            {
+                _beforeFullscreen = State;
+            }
+
             SetState(IslandState.Hidden);
         }
         else
         {
-            SetState(IslandState.Collapsed);
+            // §4.4：Hidden 退出后回 Collapsed；完全收起过的仍回完全收起。
+            SetState(_beforeFullscreen == IslandState.Tucked ? IslandState.Tucked : IslandState.Collapsed);
         }
     }
 
-    /// <summary>时间推进。Compact-Notice 满 3 秒回落到 Collapsed。</summary>
+    /// <summary>时间推进。Compact-Notice 满 3 秒回落到 Collapsed / Tucked。</summary>
     public void Tick()
     {
         if (State != IslandState.CompactNotice)
@@ -157,7 +186,7 @@ public sealed class ActivityCenter
         }
 
         _currentNotice = null;
-        SetState(IslandState.Collapsed);
+        SetState(_afterNotice);
     }
 
     /// <summary>

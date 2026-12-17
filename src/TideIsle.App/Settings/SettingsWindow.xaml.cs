@@ -33,12 +33,14 @@ public partial class SettingsWindow : Window
         _loading = true;
 
         ThemeBox.SelectedIndex = (int)settings.Theme;
+        ShapeBox.SelectedIndex = (int)settings.Shape;
         TriggerBox.SelectedIndex = (int)settings.ExpandTrigger;
         MediaCheck.IsChecked = settings.MediaModuleEnabled;
         MonitorCheck.IsChecked = settings.SystemMonitorEnabled;
         NotificationCheck.IsChecked = settings.NotificationModuleEnabled;
         SuppressionCheck.IsChecked = settings.NotificationSuppressionEnabled;
         AutoStartCheck.IsChecked = SafeIsAutoStartEnabled();
+        FullyCollapsedCheck.IsChecked = settings.FullyCollapsedEnabled;
 
         _loading = false;
         UpdateStatus(settings);
@@ -86,8 +88,14 @@ public partial class SettingsWindow : Window
     private void OnThemeChanged(object sender, SelectionChangedEventArgs e) =>
         Persist(s => s.Theme = (AppTheme)Math.Max(0, ThemeBox.SelectedIndex));
 
+    private void OnShapeChanged(object sender, SelectionChangedEventArgs e) =>
+        Persist(s => s.Shape = (IslandShape)Math.Max(0, ShapeBox.SelectedIndex));
+
     private void OnTriggerChanged(object sender, SelectionChangedEventArgs e) =>
         Persist(s => s.ExpandTrigger = (ExpandTrigger)Math.Max(0, TriggerBox.SelectedIndex));
+
+    private void OnFullyCollapsedToggle(object sender, RoutedEventArgs e) =>
+        Persist(s => s.FullyCollapsedEnabled = FullyCollapsedCheck.IsChecked == true);
 
     private void OnModuleToggle(object sender, RoutedEventArgs e) => Persist(s =>
     {

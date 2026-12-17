@@ -128,4 +128,45 @@ public static partial class NativeMethods
         public int GradientColor;
         public int AnimationId;
     }
+
+    // ---- 桌面截取（玻璃材质背景）----
+    public const int SRCCOPY = 0x00CC0020;
+
+    /// <summary>让窗口不进入任何屏幕截取（Win10 2004+），截背景时不会把自己截进去。</summary>
+    public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetDC(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint dwAffinity);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr CreateCompatibleBitmap(IntPtr hdc, int width, int height);
+
+    [DllImport("gdi32.dll")]
+    public static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool BitBlt(IntPtr hDest, int x, int y, int width, int height, IntPtr hSrc, int srcX, int srcY, int rop);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DeleteObject(IntPtr obj);
+
+    [DllImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool DeleteDC(IntPtr hdc);
+
+    /// <summary>等待 DWM 完成一次合成（截背景前用来确保窗口已按新透明度呈现）。</summary>
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmFlush();
 }
