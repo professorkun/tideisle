@@ -13,6 +13,11 @@ public sealed partial class CharacterView
 
     private static readonly Brush Ink = Rgb(0x1B, 0x1B, 0x1F), Paper = Rgb(0xF6, 0xF6, 0xF8), Pink = Rgb(0xFF, 0x9F, 0xB5),
         Orange = Rgb(0xFF, 0x8A, 0x3D), Yellow = Rgb(0xFF, 0xD2, 0x4A), Green = Rgb(0x5B, 0xC2, 0x6A), Blue = Rgb(0x5A, 0xC8, 0xFA);
+    // 大肥鱼 (the chubby blue whale): an original flat-vector character, colours inspired by the DeepSeek blue-whale icon.
+    private static readonly Brush WhaleBlue = Frozen(new LinearGradientBrush(Color.FromRgb(0x5B, 0x8D, 0xFF), Color.FromRgb(0x25, 0x4B, 0xD9), 90));
+    private static readonly Brush WhaleBelly = Rgb(0xD6, 0xE8, 0xFF), WhaleFin = Rgb(0x44, 0x74, 0xEE), WhaleSpout = Rgb(0x8C, 0xD8, 0xFF);
+    private static readonly Brush WhaleBlush = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0x9F, 0xB5)));
+    private static readonly Pen WhaleSmile = FrozenPen(Ink, 0.8);
     private static readonly Pen InkThin = FrozenPen(Ink, 0.7), InkLine = FrozenPen(Ink, 1.1);
 
     private static Pen FrozenPen(Brush b, double t)
@@ -66,6 +71,7 @@ public sealed partial class CharacterView
             case "drop": DrawDrop(dc, cx, y, mood); return true;
             case "heart": DrawHeart(dc, cx, y, mood); return true;
             case "pumpkin": DrawPumpkin(dc, cx, y, mood); return true;
+            case "dafeiyu": DrawDafeiyu(dc, cx, y, mood); return true;
             case "santa": DrawSanta(dc, cx, y, mood); return true;
             case "reindeer": DrawReindeer(dc, cx, y, mood); return true;
             case "elf": DrawElf(dc, cx, y, mood); return true;
@@ -540,5 +546,78 @@ public sealed partial class CharacterView
             for (int i = 1; i <= 6; i++) c.LineTo(new Point(cx - 4.6 + i * 1.53, y + 3.6 + (i % 2 == 1 ? 1.5 : 0)), true, true);
         }
         dc.DrawGeometry(null, InkLine, grin);
+    }
+
+    /// <summary>
+    /// 大肥鱼: an original chubby blue whale (the internet's nickname for the DeepSeek whale, 2026) drawn in the
+    /// same flat, round 30 × 22 style as the other gallery characters. It wags its flukes, bobs with its breath,
+    /// follows the cursor with big eyes, blows a little spout and dozes off with the rest.
+    /// </summary>
+    private void DrawDafeiyu(DrawingContext dc, double cx, double y, CharacterMood mood)
+    {
+        double x = cx + 0.4;   // body centre; the tail reaches left, the face looks right
+        double amp = mood == CharacterMood.Sleep ? 2.0 : mood == CharacterMood.Music ? 10.0 + _beat * 6 : 6.0;
+        double wag = Math.Sin(_t * (mood == CharacterMood.Sleep ? 1.2 : mood == CharacterMood.Music ? 6.0 + _beat * 5 : 2.8)) * amp;
+
+        // two flukes of the tail, behind the body
+        dc.PushTransform(new RotateTransform(wag, x - 7.6, y + 1.4));
+        dc.PushTransform(new RotateTransform(-30, x - 11.0, y - 1.2));
+        dc.DrawEllipse(WhaleBlue, null, new Point(x - 11.0, y - 1.2), 3.2, 1.55);
+        dc.Pop();
+        dc.PushTransform(new RotateTransform(30, x - 11.0, y + 4.0));
+        dc.DrawEllipse(WhaleBlue, null, new Point(x - 11.0, y + 4.0), 3.2, 1.55);
+        dc.Pop();
+        dc.DrawEllipse(WhaleBlue, null, new Point(x - 8.6, y + 1.4), 2.8, 2.5);
+        dc.Pop();
+
+        // chubby pear-shaped body
+        var body = new StreamGeometry();
+        using (var c = body.Open())
+        {
+            c.BeginFigure(new Point(x - 8.6, y + 0.4), true, true);
+            c.BezierTo(new Point(x - 8.6, y - 5.8), new Point(x - 2.8, y - 8.8), new Point(x + 2.8, y - 8.0), true, true);
+            c.BezierTo(new Point(x + 8.6, y - 7.2), new Point(x + 12.4, y - 2.4), new Point(x + 11.2, y + 2.2), true, true);
+            c.BezierTo(new Point(x + 10.2, y + 6.8), new Point(x + 4.4, y + 8.6), new Point(x - 1.6, y + 7.6), true, true);
+            c.BezierTo(new Point(x - 6.2, y + 6.8), new Point(x - 8.6, y + 4.4), new Point(x - 8.6, y + 0.4), true, true);
+        }
+        dc.DrawGeometry(WhaleBlue, null, body);
+
+        // pale belly and a small pectoral fin
+        dc.PushTransform(new RotateTransform(-8, x + 4.0, y + 5.4));
+        dc.DrawEllipse(WhaleBelly, null, new Point(x + 4.2, y + 5.4), 6.2, 3.0);
+        dc.Pop();
+        dc.PushTransform(new RotateTransform(34, x + 0.4, y + 4.0));
+        dc.DrawEllipse(WhaleFin, null, new Point(x + 0.2, y + 4.4), 3.2, 1.6);
+        dc.Pop();
+
+        // face: two big eyes, soft blush, a small smile
+        Eye(dc, x + 3.6, y - 1.4, 2.4, 2.9, mood, Brushes.White, Ink, small: true);
+        Eye(dc, x + 9.4, y - 1.4, 2.2, 2.7, mood, Brushes.White, Ink, small: true);
+        dc.DrawEllipse(WhaleBlush, null, new Point(x + 1.4, y + 1.8), 1.5, 0.9);
+        dc.DrawEllipse(WhaleBlush, null, new Point(x + 11.2, y + 1.8), 1.3, 0.8);
+        var smile = new StreamGeometry();
+        using (var c = smile.Open())
+        {
+            c.BeginFigure(new Point(x + 5.2, y + 2.2), false, false);
+            c.BezierTo(new Point(x + 6.2, y + 3.3), new Point(x + 7.4, y + 3.3), new Point(x + 8.4, y + 2.2), true, true);
+        }
+        dc.DrawGeometry(null, WhaleSmile, smile);
+
+        // a little water spout above the blowhole (still while asleep)
+        if (mood == CharacterMood.Sleep)
+        {
+            dc.DrawEllipse(null, new Pen(WhaleSpout, 0.8), new Point(x + 0.4, y - 8.6), 1.3, 1.3);
+        }
+        else
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                double life = (_t * 0.9 + i / 3.0) % 1.0;
+                double sx = x + 0.2 + (i - 1) * (1.9 + life * 1.6);
+                double sy = y - 8.4 - life * 2.2;
+                double radius = 1.15 - life * 0.4;
+                dc.DrawEllipse(WhaleSpout, null, new Point(sx, sy), radius, radius * 0.85);
+            }
+        }
     }
 }

@@ -758,12 +758,12 @@
               </v:CharacterView>
               <!-- ======== AGENT MONITOR (the chat module was removed on request) ======== -->
               <StackPanel x:Name="AgentMonitorPanel" Grid.Row="0" Grid.RowSpan="2" Width="620" VerticalAlignment="Top">
-                <TextBlock x:Name="AgentMonitorTitle" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,4" Text="Ход работы ИИ-агентов на этом компьютере"/>
-                <TextBlock x:Name="AgentMonitorHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,0,0,10" Text="Обновляется по событиям Claude Code, Codex и Antigravity."/>
+                <TextBlock x:Name="AgentMonitorTitle" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,4" Text="Мониторинг ИИ-агентов"/>
+                <TextBlock x:Name="AgentMonitorHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,0,0,10" Text="Статус задач и выполнения в реальном времени"/>
                 <ScrollViewer MaxHeight="372" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                   <StackPanel x:Name="AgentListPanel"/>
                 </ScrollViewer>
-                <TextBlock x:Name="AgentMonitorFoot" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,8,0,0" Text="Подключите хуки в «Настройки → ИИ-агенты», чтобы видеть работу."/>
+                <TextBlock x:Name="AgentMonitorFoot" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,8,0,0" Text="DSH / WorkBuddy / 豆包工作 — автоматически; для остальных подключите хуки"/>
               </StackPanel>
             </Grid>
 

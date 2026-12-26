@@ -1494,5 +1494,12 @@
  "Ждёт подтверждения": "Waiting for approval",
  "Простой": "Idle",
  "Хук не установлен": "Hooks not installed",
- "Последняя активность": "Last activity"
+ "Последняя активность": "Last activity",
+ "Мониторинг ИИ-агентов": "AI agent monitor",
+ "Статус задач и выполнения в реальном времени": "Live task status and execution progress",
+ "DSH / WorkBuddy / 豆包工作 — автоматически; для остальных подключите хуки": "DSH / WorkBuddy / Doubao Work are detected automatically; connect hooks for the rest",
+ "Запущено": "Running",
+ "Активно": "Active",
+ "Не запущено": "Not running",
+ "Процессов: {0}": "Processes: {0}"
 }

@@ -844,7 +844,10 @@ public partial class MainWindow
         foreach (StackPanel section in SettingsSections.Children)
         {
             var parts = ((string)section.Tag).Split('|');
-            bool hidden = parts[0] is "Внешний вид" or "Персонаж" or "Остров";
+            // The window tree is already translated here, so match the icon glyph of the section instead of its
+            // localized name: E790 = Appearance (removed), E80F = Island layout (removed).
+            // E77B = Characters stays visible: the user picks the character (大肥鱼 / whale etc.) there.
+            bool hidden = parts.Length > 1 && (parts[1] == "\uE790" || parts[1] == "\uE80F");
             var nav = new RadioButton { Style = (Style)FindResource("SideNav"), GroupName = "SettingsNav", Content = parts[0], Tag = parts[1],
                                         Visibility = hidden ? Visibility.Collapsed : Visibility.Visible };
             var sec = section;

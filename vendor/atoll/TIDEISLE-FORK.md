@@ -31,6 +31,13 @@
 - **国内音乐**：`MusicPlayers.All` 只保留网易云音乐网页版、QQ 音乐网页版与本地文件；删除 YouTube/Spotify/SoundCloud/Deezer/Apple Music/网络电台；`MusicSources` 只识别国内服务；`MediaService` 识别国内播放器名并对国内软件应用 SMTC 0.6 秒观察→媒体键回退，移除 Winamp/AIMP/Yandex 检测与 Yandex 名称特判。
 - 6 张语言表各新增 9 条 Agent 面板词条；`MusicPlayersTests`、`MusicSourcesTests`、`YandexVkTests` 按国内源更新。
 
+## 第四轮：精简文案、接入本机 DSH/WorkBuddy/豆包工作、新增大肥鱼角色（2026-12-26 14:42，见 ADR-0007）
+
+- 文案：`AgentMonitorTitle` =「智能体运行监控」，副标题「实时同步任务状态与执行进度」，页脚「DSH / WorkBuddy / 豆包工作自动监测；其余需接入钩子」；6 张语言表各 +7 词条（每表 1503 条）。
+- 修复设置侧栏隐藏判断：上一轮按已翻译的俄文页签名匹配，中文界面失效；改为按图标字形判断（`U+E790` 外观、`U+E80F` 岛屿布局隐藏；`U+E77B` 角色保留可见，可在设置→角色里选「大肥鱼」）。
+- `MainWindow.Agents.cs`：新增 DSH（进程 `DeepSeek Harness`）、WorkBuddy（`WorkBuddy`）、豆包工作（`DoubaoWork`）本机监测：进程数、单核 CPU%、运行时长、主窗口标题；状态 未运行/运行中/活跃；不读日志/会话内容。原 Claude Code、Codex、Antigravity 钩子状态保留。
+- `Views/CharacterView.cs` 的 `All` 增 `("dafeiyu", "大肥鱼")`；`Views/CharacterView.More.cs` 增原创 Q 版蓝鲸 `DrawDafeiyu`（蓝渐变圆胖身体、白肚皮、双尾鳍摆动、胸鳍、大眼、腮红、微笑、动态水柱、睡觉/音乐动画）。`Settings.EnforceCleanLook()` 对空/`none`/`eyes` 默认切到 `dafeiyu`，其他已选角色保留。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

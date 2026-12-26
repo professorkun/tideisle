@@ -20,7 +20,7 @@ public sealed partial class CharacterView : FrameworkElement
     public static readonly (string Id, string Name)[] All =
     [
         ("eyes", L.T("Глазки")), ("cat", L.T("Кот")), ("ghost", L.T("Призрак")), ("robot", L.T("Робот")),
-        ("fish", L.T("Рыбка")), ("planet", L.T("Планета")), ("slime", L.T("Слайм")), ("pulse", L.T("Пульс")),
+        ("fish", L.T("Рыбка")), ("dafeiyu", "大肥鱼"), ("planet", L.T("Планета")), ("slime", L.T("Слайм")), ("pulse", L.T("Пульс")),
         ("bunny", L.T("Зайчик")), ("owl", L.T("Сова")), ("dino", L.T("Дино")), ("star", L.T("Звёздочка")),
         ("cloud", L.T("Облачко")), ("claude", "Claude"), ("clawd", "Claude Code"),
         // 1.8
