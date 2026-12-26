@@ -82,9 +82,9 @@
 - `Services/ClaudeBridge.cs`：`AgentForSource` 新增 `dsh => DSH`。`MainWindow.Agents.cs`：`AgentProgress.EventDriven` 让真实事件优先于进程采样；DSH 事件驱动角色思考、完成庆祝与提示；日志记录 `dsh event`。`MainWindow.Claude.cs`：DSH Stop 显示「DSH · 任务完成」，点击唤起 DeepSeek Harness；AgentLook 使用 DSH 的 ◆/蓝色。
 - `Services/NotificationMirror.cs`：`IsMessenger` 新增 QQ（精确 QQ/腾讯QQ/分词 qq，排除 QQ 音乐/浏览器）与微信（微信/WeChat/Weixin、路径/WeixinShare，排除企业微信），数据库与 listener 两条轮询都使用。
 
-## 第十三轮：恢复「添加角色」按钮与自定义图片/GIF（2026-12-26 23:30，见 ADR-0016）
+## 第十三轮：恢复「添加角色」按钮与自定义图片/GIF（2026-12-26 23:55，见 ADR-0016）
 
-- 新增 `Services/CharacterCatalog.cs`（基础4项/原版41项加 dafeiyu 共42项的纯 ID 校验）、`Services/CustomCharacters.cs`（`%APPDATA%\DynamicIsland\characters` 导入/删除/GIF 帧延迟解码缓存，20MB/300帧限制）、`MainWindow.CharacterGallery.cs`（四默认+已添加内置+自定义+「＋ 添加角色」卡片、添加对话框、右键移除、自定义导入）。
+- 新增 `Services/CharacterCatalog.cs`（基础4项/原版41项加 dafeiyu 共42项的纯 ID 校验与剩余内置项过滤）、`Services/CustomCharacters.cs`（`%APPDATA%\DynamicIsland\characters` 导入/删除/GIF 帧延迟解码缓存，20MB/300帧限制）、`MainWindow.CharacterGallery.cs`（四默认+已添加内置+自定义+「＋ 添加角色」卡片、右键移除、自定义导入）。按用户追加要求不再弹新窗口：MainWindow.xaml 的角色卡片内增加 `AddCharacterPanel`，点击加号在同页切换显示，「退出」按钮返回画廊；内置角色点击即添加并留在添加页，可连续添加。
 - `Views/CharacterView.cs`：恢复全部内置 `All`；`Kind=custom:*` 加载图片/GIF帧，在 30×22 内比例居中绘制并保留上下浮动、情绪和智能体叠加；GIF按延迟循环。
 - `Services/Settings.cs`：新增 `AddedCharacters`；`ApplyFeatureLimits` 允许内置与存在自定义角色，过滤非法/重复项。`MainWindow.Settings.cs` 改调用 `RebuildCharacterGallery`。6张语言表追加10条添加角色/错误提示文案。
 

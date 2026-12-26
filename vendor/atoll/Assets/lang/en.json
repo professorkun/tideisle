@@ -1513,5 +1513,6 @@
  "Файл пуст или недоступен": "The file is empty or unavailable",
  "Файл больше 20 МБ": "The file is larger than 20 MB",
  "Картинка не открывается": "The image cannot be opened",
- "Слишком много кадров в GIF (больше 300)": "Too many frames in the GIF (more than 300)"
+ "Слишком много кадров в GIF (больше 300)": "Too many frames in the GIF (more than 300)",
+ "Все встроенные персонажи уже добавлены": "All built-in characters have already been added"
 }

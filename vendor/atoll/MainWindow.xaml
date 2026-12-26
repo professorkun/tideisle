@@ -1245,10 +1245,22 @@
                   </StackPanel>
                 </Border>
                   </StackPanel>
-                  <StackPanel Tag="Персонаж|&#xE77B;" Visibility="Collapsed">
-                <Border Style="{StaticResource Tile}">
-                  <WrapPanel x:Name="CharacterGallery"/>
-                </Border>
+<StackPanel Tag="Персонаж|&#xE77B;" Visibility="Collapsed">
+<Border Style="{StaticResource Tile}">
+<Grid>
+<WrapPanel x:Name="CharacterGallery"/>
+<StackPanel x:Name="AddCharacterPanel" Visibility="Collapsed">
+<Grid Margin="2,0,2,10">
+<TextBlock x:Name="AddCharacterTitle" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+<Button x:Name="AddCharacterExit" Style="{StaticResource GhostPill}" Padding="12,5,12,5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AddCharacterExit_Click"/>
+</Grid>
+<TextBlock x:Name="AddCharacterHint" FontSize="12.5" TextWrapping="Wrap" Margin="2,0,2,10" Opacity="0.72"/>
+<Button x:Name="AddCharacterImport" Style="{StaticResource GhostPill}" Padding="12,6,12,6" Margin="2,0,2,12" HorizontalAlignment="Left" Cursor="Hand" Click="AddCharacterImport_Click"/>
+<WrapPanel x:Name="AddCharacterList"/>
+<TextBlock x:Name="AddCharacterEmpty" FontSize="12.5" Margin="2,4,2,2" Opacity="0.65" Visibility="Collapsed"/>
+</StackPanel>
+</Grid>
+</Border>
                 <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
                   <StackPanel>
                     <CheckBox x:Name="HandDrawnSwitch" Style="{StaticResource Switch}" Click="HandDrawn_Click" Content="Нарисовано от руки (покадрово)"/>

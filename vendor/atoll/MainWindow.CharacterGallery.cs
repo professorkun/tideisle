@@ -15,6 +15,8 @@ public partial class MainWindow
 
     private void RebuildCharacterGallery()
     {
+        AddCharacterPanel.Visibility = Visibility.Collapsed;
+        CharacterGallery.Visibility = Visibility.Visible;
         CharacterGallery.Children.Clear();
         _previewCharacters.Clear();
         foreach (string id in CharacterCatalog.BaseIds) AddCharacterCard(id, CharacterName(id), removable: false);
@@ -82,7 +84,7 @@ public partial class MainWindow
         card.SetResourceReference(Border.BorderBrushProperty, "Fg3");
         card.MouseEnter += (_, _) => card.SetResourceReference(Border.BorderBrushProperty, "Accent");
         card.MouseLeave += (_, _) => { if (!ReferenceEquals(card.Tag, AddCharacterTag)) return; card.SetResourceReference(Border.BorderBrushProperty, "Fg3"); };
-        card.MouseLeftButtonUp += (_, _) => { if (!_justDragged) OpenAddCharacterDialog(); };
+        card.MouseLeftButtonUp += (_, _) => { if (!_justDragged) ShowAddCharacterView(); };
         CharacterGallery.Children.Add(card);
     }
 
@@ -119,37 +121,25 @@ public partial class MainWindow
         RebuildCharacterGallery();
     }
 
-    private void OpenAddCharacterDialog()
+    private void ShowAddCharacterView()
     {
-        var dialog = new Window
-        {
-            Title = L.T("Добавить персонажа"), Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Width = 720, Height = 560, MinWidth = 560, MinHeight = 400, ResizeMode = ResizeMode.CanResize, ShowInTaskbar = false,
-            Background = TryFindResource("IslandBg") as Brush ?? new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x14)),
-            Foreground = TryFindResource("Fg") as Brush ?? Brushes.White,
-        };
+        CharacterGallery.Visibility = Visibility.Collapsed;
+        AddCharacterPanel.Visibility = Visibility.Visible;
+        AddCharacterTitle.Text = L.T("Добавить персонажа");
+        AddCharacterExit.Content = L.T("Выход");
+        AddCharacterHint.Text = L.T("Выберите встроенного персонажа или добавьте свою картинку или GIF");
+        AddCharacterImport.Content = L.T("Своя картинка или GIF…");
+        AddCharacterEmpty.Text = L.T("Все встроенные персонажи уже добавлены");
+        RefreshAddCharacterChoices();
+    }
 
-        var root = new DockPanel { Margin = new Thickness(20) };
-        var header = new StackPanel();
-        header.Children.Add(new TextBlock { Text = L.T("Добавить персонажа"), FontSize = 20, FontWeight = FontWeights.SemiBold });
-        var hint = new TextBlock
-        {
-            Text = L.T("Выберите встроенного персонажа или добавьте свою картинку или GIF"), FontSize = 12.5,
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Opacity = 0.75,
-        };
-        header.Children.Add(hint);
-        var import = new Button
-        {
-            Content = L.T("Своя картинка или GIF…"), Padding = new Thickness(14, 7, 14, 7),
-            Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Cursor = Cursors.Hand,
-        };
-        try { import.Style = (Style)FindResource("GhostPill"); } catch { /* fallback button style */ }
-        import.Click += (_, _) => ImportCustomCharacter(dialog);
-        header.Children.Add(import);
-        DockPanel.SetDock(header, Dock.Top);
-        root.Children.Add(header);
+    private void AddCharacterExit_Click(object sender, RoutedEventArgs e) => RebuildCharacterGallery();
 
-        var wrap = new WrapPanel();
+    private void AddCharacterImport_Click(object sender, RoutedEventArgs e) => ImportCustomCharacter();
+
+    private void RefreshAddCharacterChoices()
+    {
+        AddCharacterList.Children.Clear();
         foreach (var (id, name) in Views.CharacterView.All)
         {
             if (CharacterCatalog.IsBase(id) || _settings.AddedCharacters.Contains(id, StringComparer.OrdinalIgnoreCase)) continue;
@@ -171,18 +161,14 @@ public partial class MainWindow
             {
                 if (!_settings.AddedCharacters.Contains(chosen, StringComparer.OrdinalIgnoreCase)) _settings.AddedCharacters.Add(chosen);
                 SelectCharacter(chosen);
-                RebuildCharacterGallery();
-                dialog.Close();
+                RefreshAddCharacterChoices();
             };
-            wrap.Children.Add(card);
+            AddCharacterList.Children.Add(card);
         }
-        var scroll = new ScrollViewer { Content = wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 16, 0, 0) };
-        root.Children.Add(scroll);
-        dialog.Content = root;
-        dialog.ShowDialog();
+        AddCharacterEmpty.Visibility = AddCharacterList.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void ImportCustomCharacter(Window dialog)
+    private void ImportCustomCharacter()
     {
         var picker = new OpenFileDialog
         {
@@ -190,18 +176,16 @@ public partial class MainWindow
             Filter = "PNG, GIF, JPG, BMP, WebP|*.png;*.gif;*.jpg;*.jpeg;*.bmp;*.webp",
             CheckFileExists = true, Multiselect = false,
         };
-        if (picker.ShowDialog(dialog) != true) return;
+        if (picker.ShowDialog(this) != true) return;
         try
         {
             string id = CustomCharacters.Import(picker.FileName);
             SelectCharacter(id);
-            RebuildCharacterGallery();
-            dialog.Close();
             ShowToast("\uE73E", L.T("Добавить персонажа"), CustomCharacters.NameOf(id));
         }
         catch (Exception e)
         {
-            MessageBox.Show(dialog, e.Message, L.T("Не удалось добавить персонажа"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, e.Message, L.T("Не удалось добавить персонажа"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

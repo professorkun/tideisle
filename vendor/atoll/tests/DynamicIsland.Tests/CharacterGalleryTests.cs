@@ -54,6 +54,14 @@ public class CharacterGalleryTests
         Assert.True(CharacterCatalog.IsExtraPreset("dog"));
         Assert.False(CharacterCatalog.IsExtraPreset("eyes"));
         Assert.Equal(CharacterCatalog.PresetIds.Length, CharacterCatalog.PresetIds.Distinct().Count());
+        var initial = CharacterCatalog.AvailablePresets([]).ToList();
+        Assert.Equal(38, initial.Count);
+        Assert.DoesNotContain("eyes", initial);
+        Assert.Contains("cat", initial);
+        var later = CharacterCatalog.AvailablePresets(["cat", "dog"]).ToList();
+        Assert.Equal(36, later.Count);
+        Assert.DoesNotContain("cat", later);
+        Assert.DoesNotContain("dog", later);
     }
 
     [Fact]

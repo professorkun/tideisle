@@ -20,4 +20,11 @@ internal static class CharacterCatalog
     public static bool IsPreset(string? id) => !string.IsNullOrWhiteSpace(id) && Presets.Contains(id);
     public static bool IsBase(string? id) => !string.IsNullOrWhiteSpace(id) && Base.Contains(id);
     public static bool IsExtraPreset(string? id) => IsPreset(id) && !IsBase(id);
+
+    /// <summary>Built-in cards still offered on the inline Add character page.</summary>
+    public static IEnumerable<string> AvailablePresets(IEnumerable<string> added)
+    {
+        var taken = new HashSet<string>(added, StringComparer.OrdinalIgnoreCase);
+        return PresetIds.Where(id => !IsBase(id) && !taken.Contains(id));
+    }
 }
