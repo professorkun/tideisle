@@ -68,6 +68,14 @@
 - `MainWindow.xaml.cs` → `ShowIsland()`：`_y.Snap(0)` 后立即 `ShiftIsland()`，把弹簧复位写回 `IslandShift`；原先轻量图形（`LiteGraphics=true`）下 `Emerge()` 提前返回且 `Kick()` 不启动帧循环，`IslandShift.Y` 仍保留收起动画留下的 -84 左右位移，导致岛体已显示却停在屏幕上方不可见。
 - `MainWindow.WindowTest.cs`：新增轻量图形下带动画收起 → 点横条恢复的回归断言（`IslandShift` 从 -84 回到 0、岛可见、根透明度恢复）。
 
+## 第十一轮：智能体任务判定与通知点击打开应用（2026-12-26 21:14，见 ADR-0014）
+
+- `Services/AgentActivity.cs`（新增）：`AgentProcessTree` 用 Toolhelp 快照累计应用根进程与全部子进程的 CPU 时间及 I/O 字节；`AgentWorkSignal` 将 CPU 与 I/O×0.25 合成证据，1 秒平滑、连续忙秒与热度双门槛进入思考、跌破下限退出，过滤应用空转和单次抖动。
+- `MainWindow.Agents.cs`：接入新信号；进入执行中只记一次 started，退出只庆祝一次，避免 DSH 单任务反复 started/done。钩子智能体保持精确事件路径。
+- `Services/NotificationMirror.cs`、`MainWindow.Rules.cs`、`Services/ToastDatabaseReader.cs`：消息保留 toast AppID；`electron.app.*` 转为可读应用名，存在的 exe 用版本描述，通知点击把显示名与 AppID 一并传入。
+- `Services/NotificationAppLauncher.cs`（新增）：运行中按 AppID/包族/显示名/产品描述匹配并唤回主窗口（恢复最小化、切前台）；未运行依次尝试直接 exe、打包应用激活、App Paths、开始菜单快捷方式。`MainWindow.Live.FocusApp` 改为委托它。
+- `Views/NotificationStack.cs`：折叠状态点击任意可见卡片也直接执行其打开动作并移除；悬停/显示全部仍负责展开。新增对应单测。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

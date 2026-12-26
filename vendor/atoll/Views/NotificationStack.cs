@@ -10,9 +10,9 @@ namespace DynamicIsland.Views;
 /// <summary>
 /// The notifications the island has shown, as a stack of cards (after Kokonut UI's Notification stack, MIT,
 /// @dorianbaffier, kokonutui.com): folded, the newest card sits in front with two more peeking out 10 px below
-/// it, each a little smaller; hovered (or clicked, or "Show all") it fans out into a list. A card is swiped
+/// it, each a little smaller; hovered, or with "Show all", it fans out into a list. A card is swiped
 /// sideways to dismiss: past 100 px or with a flick it flies off, speeding up; otherwise it springs back. Clicking
-/// an open card does what the notification's own click did. Same numbers as the original; frames only while
+/// a card does what the notification's own click did, even while the stack is folded. Same numbers as the original; frames only while
 /// something moves.
 /// </summary>
 public sealed class NotificationStack : StackPanel
@@ -437,8 +437,7 @@ public sealed class NotificationStack : StackPanel
         if (d.Axis == 'x') { Release(c); return; }
         _drag = null;
         if (d.Axis == 'y' || e == null) return;
-        // a plain click: folded, it fans the stack out; open (or the only card), it does what the notification did
-        if (!Expanded && Count > 1) { _pinned = true; Relayout(); return; }
+        // a plain click does what the notification did: the stack fans out on hover or "Show all"
         if (_swallowClick) return;
         Dismiss(c, 1, 0);
         try { c.Item.Open?.Invoke(); }
@@ -496,5 +495,14 @@ public sealed class NotificationStack : StackPanel
         int now = Environment.TickCount;
         _drag = (c, new Point(), 0, 'x', [(now - 40, dx - velocityPxPerMs * 40), (now, dx)]);
         Release(c);
+    }
+
+    /// <summary>Tests: a plain click on a card, without the mouse.</summary>
+    internal void TestClick(int index)
+    {
+        var c = _cards.Where(k => !k.Leaving).ElementAt(index);
+        Dismiss(c, 1, 0);
+        try { c.Item.Open?.Invoke(); }
+        catch (Exception ex) { Log.Write("notification stack: open: " + ex.Message); }
     }
 }

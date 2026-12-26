@@ -52,7 +52,7 @@ public partial class MainWindow
         {
             FlashEdge(color);
             if (important) PlayChime();
-            ShowToast(m.Logo != null ? "" : "", title, text, () => FocusApp(m.App), badge, ms: ms, keep: true, glow: color);
+            ShowToast(m.Logo != null ? "" : "", title, text, () => FocusApp(m.App, m.AppId), badge, ms: ms, keep: true, glow: color);
         });
     }
 

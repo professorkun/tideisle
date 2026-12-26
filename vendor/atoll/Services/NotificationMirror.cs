@@ -11,7 +11,7 @@ namespace DynamicIsland.Services;
 /// </summary>
 public sealed class NotificationMirror
 {
-    public sealed record Message(string App, string Title, string Body, BitmapImage? Logo);
+    public sealed record Message(string App, string Title, string Body, BitmapImage? Logo, string AppId = "");
 
     private static readonly string[] Messengers =
         ["telegram", "discord", "viber", "whatsapp", "signal", "slack", "teams", "skype", "vk", "messenger", "element", "zoom"];
@@ -127,7 +127,7 @@ public sealed class NotificationMirror
                 if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
                 var texts = ToastDatabaseReader.ExtractTexts(n.Payload, n.Data);
                 if (texts is not { Count: > 0 }) continue;
-                result.Add(new Message(app, texts[0], string.Join(" · ", texts.Skip(1)), null));
+                result.Add(new Message(app, texts[0], string.Join(" · ", texts.Skip(1)), null, n.AppId));
             }
             catch (Exception e) { Problem("a notification: " + e.GetType().Name + ": " + e.Message); }
         }
@@ -177,7 +177,7 @@ public sealed class NotificationMirror
                 }
                 catch { logo = null; }
 
-                result.Add(new Message(app, title, body, logo));
+                result.Add(new Message(app, title, body, logo, n.AppInfo?.AppUserModelId ?? ""));
             }
             catch (Exception e) { Problem("a notification: " + e.GetType().Name + ": " + e.Message); }
         }

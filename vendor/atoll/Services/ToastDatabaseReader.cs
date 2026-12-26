@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Xml;
@@ -90,7 +91,23 @@ internal static class ToastDatabaseReader
             if (!string.IsNullOrWhiteSpace(name)) return name;
         }
         catch { /* no registration for this id: use the id */ }
-        var s = appId;
+        var s = appId.Trim();
+        if (s.StartsWith("electron.app.", StringComparison.OrdinalIgnoreCase) && s.Length > 13) return s[13..].Trim();
+        if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (File.Exists(s))
+                {
+                    var info = FileVersionInfo.GetVersionInfo(s);
+                    var friendly = !string.IsNullOrWhiteSpace(info.FileDescription) ? info.FileDescription
+                                 : !string.IsNullOrWhiteSpace(info.ProductName) ? info.ProductName : "";
+                    if (friendly.Length > 0) return friendly.Trim();
+                    if (Path.GetFileNameWithoutExtension(s) is { Length: > 0 } stem) return stem;
+                }
+            }
+            catch { /* fall back to the executable name */ }
+        }
         int bang = s.IndexOf('!');
         if (bang > 0) s = s[..bang];
         int slash = s.LastIndexOfAny(['\\', '/']);

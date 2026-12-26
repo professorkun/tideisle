@@ -368,17 +368,7 @@ public partial class MainWindow
 
     private void ClearUnread() => _unread = 0;
 
-    private static void FocusApp(string app)
-    {
-        var token = app.Split(' ')[0];
-        var all = Process.GetProcesses();
-        try
-        {
-            var p = all.FirstOrDefault(x => x.MainWindowHandle != IntPtr.Zero && x.ProcessName.Contains(token, StringComparison.OrdinalIgnoreCase));
-            if (p != null) Native.SetForegroundWindow(p.MainWindowHandle);
-        }
-        finally { foreach (var p in all) p.Dispose(); }
-    }
+    private static void FocusApp(string app, string appId = "") => NotificationAppLauncher.Open(app, appId);
 
     /// <summary>A program by its name is running (the process objects are freed at once).</summary>
     private static bool Running(string name)

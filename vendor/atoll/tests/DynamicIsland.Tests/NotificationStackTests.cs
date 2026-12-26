@@ -71,4 +71,20 @@ public class NotificationStackTests
         Assert.Equal(2, resized);
         Assert.True(st.TestState.ListHeight < before);
     });
+
+    [Fact]
+    public void ClickingTheTopCardOfAFoldedStackOpensItsApp() => Sta(() =>
+    {
+        var st = new NotificationStack();
+        var opened = new List<int>();
+        for (int i = 0; i < 3; i++)
+        {
+            int id = i;
+            st.Add(new("x", null, "Card " + i, "body", DateTime.Now, () => opened.Add(id)));
+        }
+        Assert.False(st.Expanded);
+        st.TestClick(0);
+        Assert.Equal([2], opened);
+        Assert.Equal(2, st.Count);
+    });
 }

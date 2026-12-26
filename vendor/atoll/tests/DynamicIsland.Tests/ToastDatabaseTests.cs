@@ -40,6 +40,7 @@ public class ToastDatabaseTests
     [Theory]
     [InlineData("Vendor.App_123!App", "Vendor.App_123")]
     [InlineData(@"C:\Tools\notifier.exe", "notifier.exe")]
+    [InlineData("electron.app.DeepSeek Harness", "DeepSeek Harness")]
     public void UnknownAppIdsFallBackToTheirOwnName(string appId, string expected)
     {
         Assert.Equal(expected, ToastDatabaseReader.AppName(appId));

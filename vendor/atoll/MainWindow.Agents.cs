@@ -27,7 +27,10 @@ public partial class MainWindow
         public double Cpu;
         public double LastCpuSeconds;
         public DateTime LastCpuAt;
+        public double IoKBps;
+        public ulong LastIoBytes;
         public string WindowTitle = "";
+        public readonly AgentWorkSignal Work = new();
     }
 
     private static readonly string[] AgentOrder = ["Claude Code", "Codex", "Antigravity", "DSH", "WorkBuddy", "豆包工作"];
@@ -139,46 +142,28 @@ public partial class MainWindow
 
     /// <summary>
     /// DSH / WorkBuddy / Doubao Work do not expose hooks to TideIsle, so they are monitored locally:
-    /// running processes, total CPU time between one-second samples and the main window title.
+    /// the process tree's CPU and I/O between one-second samples and the main window title. Only sustained work
+    /// (including tools launched by the agent and its network/file traffic while a response streams) counts as
+    /// a running task; merely having the app open does not.
     /// This never reads their conversation content or logs.
     /// </summary>
     private void SampleProcess(string agent, AgentProgress p, string[] names)
     {
-        int count = 0;
-        double cpu = 0;
-        string title = "";
-        DateTime? earliest = null;
-        foreach (var name in names)
-        {
-            Process[] list;
-            try { list = Process.GetProcessesByName(name); }
-            catch { continue; }
-            foreach (var proc in list)
-            {
-                try
-                {
-                    count++;
-                    cpu += proc.TotalProcessorTime.TotalSeconds;
-                    var started = proc.StartTime;
-                    if (earliest is null || started < earliest) earliest = started;
-                    if (title.Length == 0)
-                    {
-                        var t = proc.MainWindowTitle;
-                        if (!string.IsNullOrWhiteSpace(t)) title = t.Trim();
-                    }
-                }
-                catch { /* process ended or access denied: keep this second's other samples */ }
-                finally { proc.Dispose(); }
-            }
-        }
-
+        var sample = AgentProcessTree.Sample(names);
+        int count = sample.Count;
+        double cpu = sample.CpuSeconds;
+        string title = sample.Title;
+        DateTime? earliest = sample.EarliestStart;
         var now = DateTime.Now;
         p.ProcessMonitored = true;
         p.Processes = count;
         if (count == 0)
         {
             p.State = "off";
+            p.Work.Reset();
             p.Cpu = 0;
+            p.IoKBps = 0;
+            p.LastIoBytes = 0;
             p.LastCpuAt = default;
             p.LastCpuSeconds = 0;
             p.Since = null;
@@ -193,23 +178,25 @@ public partial class MainWindow
             p.WindowTitle = title;
             p.Message = title.Length > 120 ? title[..120] + "…" : title;
         }
-        bool wasActive = p.State == "active";
         if (p.LastCpuAt != default)
         {
             var dt = (now - p.LastCpuAt).TotalSeconds;
             if (dt > 0.1)
             {
-                // Percent of one logical core: 2% is a visible sign of work in a desktop UI process.
+                // Percent of one logical core across the app and its helpers. A single tick is ignored by the
+                // signal; sustained work turns the thinking animation on and its decay turns it off once.
                 p.Cpu = Math.Max(0, (cpu - p.LastCpuSeconds) / dt * 100.0);
-                if (p.Cpu >= 2.0)
+                p.IoKBps = sample.IoBytes >= p.LastIoBytes ? (sample.IoBytes - p.LastIoBytes) / dt / 1024.0 : 0;
+                if (p.Cpu >= AgentWorkSignal.BusyCpuPercent) p.Last = now;
+                bool wasWorking = p.Work.Working;
+                if (p.Work.Observe(p.Cpu, p.IoKBps, dt))
                 {
-                    p.Last = now;
-                    p.State = "active";
+                    if (p.Work.Working)
+                        Log.Write($"agent working: {agent} started (CPU {p.Cpu:0.0}%, I/O {p.IoKBps:0.0} KB/s, heat {p.Work.Heat:0.0})");
+                    else if (wasWorking)
+                        CelebrateAgentDone(agent, toast: true);
                 }
-                else if (p.State != "active" || p.Last is null || now - p.Last > TimeSpan.FromSeconds(3))
-                {
-                    p.State = "running";
-                }
+                p.State = p.Work.Working ? "active" : "running";
             }
         }
         else
@@ -220,7 +207,7 @@ public partial class MainWindow
         }
         p.LastCpuAt = now;
         p.LastCpuSeconds = cpu;
-        if (wasActive && p.State != "active") CelebrateAgentDone(agent, toast: true);
+        p.LastIoBytes = sample.IoBytes;
     }
 
     /// <summary>Every second: sample the local apps, drive the character's working/done state, refresh the page if visible.</summary>
