@@ -134,3 +134,11 @@
 | 本机配置迁移 | 一次性把 `%APPDATA%\\DynamicIsland\\settings.json` 外观字段重置为上游默认：Glass=true、LiteGraphics=null、Shadow/Reactive/MusicWaves/ClaudeGlow=true、Snow/Snowfall/Frost/Hats/Fireworks=true、NewYearMode=null、ThemeId/Scene/Photo 清空；保留 Character=dafeiyu、HomeApps=false；备份 `.research/settings-before-appearance-restore.json` | 已执行 |
 | 构建/测试/打包 | build 0 警告 0 错误；单测 475/475；安装包 60,642,859 字节 sha256 `6c630f39be590d6acb70045d2cfe7ca3d9423dd32256df4d13718117a3dddfe4`；zip sha256 `515810c3eb9ca0058d10517954c73f245e72583211344f270baab0a914f91175`；安装 DLL 与发布一致 sha16 `8DDA8C24B99C9D7D` | 已验证 |
 | 运行/界面 | 15:56 覆盖安装退出码 0；进程 PID 16708（15:56:41 启动，Responding=True）；新日志 `glass (magnifier): window 320x128 → 832x448 → 1024x704` 表明玻璃生效，无异常行；只读截图 `.research/appearance-restored-state.png` 显示设置侧栏「外观/角色/行为/通知/操作/AI 智能体/常规/检查」（无灵动岛布局），右侧可见页面图标/灵动反馈/液态波浪/随音乐波动/新年/氛围/彩灯/阵雪/霜白/雪落岛上等控件，窗口为半透明玻璃 | 已验证（日志/截图） |
+
+## 13. 第九轮：去掉「外观 → 新年」与新年特效（2026-12-26 16:01，ADR-0012）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 代码 | `MainWindow.NewYear.cs`：`NewYearFeature=false`，`NewYearOn` 恒 false；`NewYearMinute()`/`NewYearEarly()` 首行返回；`BuildNewYearTile()` 清空并折叠 `NewYearHost`；`Settings.ApplyFeatureLimits()` 设 `NewYearMode="off"` | 已改 |
+| 构建/测试/打包 | build 0 警告 0 错误；单测 475/475；安装包 60,643,660 字节 sha256 `994566419ddb8e15c626a7d8f0e97243e70bb6c02b0ccd7be7a09f8a081a67bf`；zip sha256 `231d6f01e09d225ff0a3786b9ba4ed8a38c2e2b721af8dc62ec0bb5827a971d5`；安装 DLL 与发布一致（sha16 `64B4BC07BB3EBFC0`） | 已验证 |
+| 运行/截图 | 16:03 静默覆盖安装退出码 0；新进程 PID 19792（16:03:29 启动，Responding=True）；新日志 4 行均常规，无 error/exception/unhandled；16:04 截图顶部胶囊只有大肥鱼/时间/天气，无彩灯、雪、帽子、烟花等新年特效。未截到设置页确认「新年」块消失（当前磁盘 `LiteGraphics=true`，是用户先前界面选择，本轮未改） | 已验证（进程/日志/胶囊截图）；设置页外观块消失未截图、未点选 |

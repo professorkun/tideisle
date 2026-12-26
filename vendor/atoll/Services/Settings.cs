@@ -95,6 +95,7 @@ public sealed class Settings
         HiddenTabs.Remove("TabChat");
         HiddenTabs.Remove("TabWidgets");
         HomeApps = false;   // the "+ add app" launcher row on Home was removed on request
+        NewYearMode = "off";   // the New Year mood/snow/fireworks feature was removed on request (ADR-0012)
     }
 
     // weather

@@ -59,6 +59,10 @@
 - 恢复右键菜单与托盘「切换主题」项、`Ctrl+Alt+T` 热键注册与 `case 2: ToggleTheme()`；Atelier/Outfit/岛屿大小/灵动岛布局页仍隐藏。
 - 本机一次性把 settings.json 外观字段重置为上游默认（玻璃/阴影/律动/音乐波动/Claude 光效/雪景/新年默认开启，LiteGraphics=null 自动，NewYearMode=null 自动，ThemeId/Scene/照片清空），保留 Character=dafeiyu、HomeApps=false；此迁移为手动一次性，不在代码中循环覆盖。
 
+## 第九轮：去掉「外观 → 新年」板块与新年特效（2026-12-26 16:01，见 ADR-0012）
+
+- `MainWindow.NewYear.cs` 新增 `NewYearFeature=false` 静态只读开关：`NewYearOn` 恒 false、`NewYearMinute()`/`NewYearEarly()` 直接返回、`BuildNewYearTile()` 清空并折叠 `NewYearHost`（不再创建新年设置块）；`Settings.ApplyFeatureLimits()` 设 `NewYearMode="off"`。彩灯、阵雪、霜白、圣诞帽、跨年烟花/提示、雪橇铃全部停用；其余外观（主题/配色/玻璃/照片等）保持可用。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

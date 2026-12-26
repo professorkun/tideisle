@@ -13,16 +13,19 @@ namespace DynamicIsland;
 /// </summary>
 public partial class MainWindow
 {
+    // TideIsle: the New Year (snow, garland, hats, fireworks, bells) feature was removed on request (ADR-0012).
+    private static readonly bool NewYearFeature = false;
     private bool _newYearOn;
     private int _newYearMinute = -1;
     private DateTime _nextWave;
     private readonly DateTime _startedAt = DateTime.Now;   // the early-offer waits a minute after start
 
-    private bool NewYearOn => NewYear.On(_settings.NewYearMode, DateTime.Today, _settings.NewYearEarlyYear);
+    private bool NewYearOn => NewYearFeature && NewYear.On(_settings.NewYearMode, DateTime.Today, _settings.NewYearEarlyYear);
 
     /// <summary>"Switch it on already": on now, and off by itself after the Old New Year.</summary>
     private void NewYearEarly()
     {
+        if (!NewYearFeature) return;
         if (_settings.NewYearMode == "off") _settings.NewYearMode = "auto";
         if (!NewYearOn) _settings.NewYearEarlyYear = DateTime.Today.Year;
         if (!NewYearOn) _settings.NewYearMode = "on";   // far from December: just on
@@ -262,6 +265,7 @@ public partial class MainWindow
     /// <summary>Once a second from the slow tick; does its work once a minute.</summary>
     private void NewYearMinute()
     {
+        if (!NewYearFeature) return;   // the New Year mood and its early offer were removed on request
         var now = DateTime.Now;
         int minute = now.Hour * 60 + now.Minute;
         if (minute == _newYearMinute) return;
@@ -317,7 +321,10 @@ public partial class MainWindow
     /// <summary>Settings > Appearance: the New Year tile (made again when the mood is switched on early).</summary>
     private void BuildNewYearTile()
     {
+        // The 新年 tile (mood, garland, snow/frost, hats, fireworks, bells) was removed from Appearance on request.
         NewYearHost.Children.Clear();
+        NewYearHost.Visibility = Visibility.Collapsed;
+        if (!NewYearFeature) return;
         NewYearHost.Children.Add(NewYearTile());
     }
 
