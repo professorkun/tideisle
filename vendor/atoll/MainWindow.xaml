@@ -56,7 +56,7 @@
       </Border.RenderTransform>
       <Border.ContextMenu>
         <ContextMenu x:Name="IslandMenu">
-          <MenuItem Header="Виджеты на рабочем столе…" Click="EditWidgets_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8A9;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Виджеты на рабочем столе…" Click="EditWidgets_Click" Visibility="Collapsed"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8A9;"/></MenuItem.Icon></MenuItem>
           <MenuItem x:Name="PlacementMenu" Header="Положение" SubmenuOpened="PlacementMenu_Opened"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8A0;"/></MenuItem.Icon>
             <MenuItem Header="Сверху у края" Tag="dock" Click="PlacementItem_Click"/>
             <MenuItem Header="Плавающий" Tag="float" Click="PlacementItem_Click"/>
@@ -64,11 +64,11 @@
             <MenuItem Header="Справа" Tag="right" Click="PlacementItem_Click"/>
             <MenuItem Header="На панели задач" Tag="taskbar" Click="PlacementItem_Click"/>
           </MenuItem>
-          <MenuItem Header="Изменить размер…" Click="EditSize_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Ателье…" Click="Atelier_Click" ToolTip="Alt+клик по части острова"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE771;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Изменить размер…" Click="EditSize_Click" Visibility="Collapsed"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Ателье…" Click="Atelier_Click" ToolTip="Alt+клик по части острова" Visibility="Collapsed"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE771;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Выровнять по центру" Click="ResetPosition_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
-          <MenuItem x:Name="OutfitMenu" Header="Образ"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE771;"/></MenuItem.Icon>
+          <MenuItem Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click" Visibility="Collapsed"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="OutfitMenu" Header="Образ" Visibility="Collapsed"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE771;"/></MenuItem.Icon>
             <MenuItem Header="Сохранить нынешний вид…"/>
           </MenuItem>
           <Separator/>
@@ -295,7 +295,7 @@
             <RadioButton x:Name="TabHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Главная" Tag="&#xE80F;" IsChecked="True" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabMusic" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Музыка" Tag="&#xE8D6;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWeather" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Погода" Tag="&#xE706;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Чат" Tag="&#xE8BD;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Агенты" Tag="&#xE9D9;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabTimer" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Таймер" Tag="&#xE916;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Буфер" Tag="&#xE77F;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Заметки" Tag="&#xE70B;" Checked="Tab_Checked"/>
@@ -713,7 +713,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
-              <DockPanel Margin="0,0,0,10">
+              <DockPanel Margin="0,0,0,10" Visibility="Collapsed">
                 <ComboBox x:Name="ChatProviderBox" Style="{StaticResource SoftCombo}" Width="260" SelectionChanged="ChatProvider_Changed">
                   <ComboBox.ItemTemplate>
                     <DataTemplate>
@@ -743,7 +743,7 @@
                 </StackPanel>
               </DockPanel>
               <Border Grid.Row="1" CornerRadius="18" Height="470" Background="{DynamicResource TileBg}"
-                      BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" x:Name="ChatFrame">
+                      BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" x:Name="ChatFrame" Visibility="Collapsed">
                 <Grid x:Name="ChatHost">
                   <TextBlock x:Name="ChatPlaceholder" Text="Загружаю чат…" Style="{StaticResource Muted}"
                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -756,6 +756,15 @@
                   <ScaleTransform ScaleX="1.6" ScaleY="1.6"/>
                 </v:CharacterView.LayoutTransform>
               </v:CharacterView>
+              <!-- ======== AGENT MONITOR (the chat module was removed on request) ======== -->
+              <StackPanel x:Name="AgentMonitorPanel" Grid.Row="0" Grid.RowSpan="2" Width="620" VerticalAlignment="Top">
+                <TextBlock x:Name="AgentMonitorTitle" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,4" Text="Ход работы ИИ-агентов на этом компьютере"/>
+                <TextBlock x:Name="AgentMonitorHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,0,0,10" Text="Обновляется по событиям Claude Code, Codex и Antigravity."/>
+                <ScrollViewer MaxHeight="372" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel x:Name="AgentListPanel"/>
+                </ScrollViewer>
+                <TextBlock x:Name="AgentMonitorFoot" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,8,0,0" Text="Подключите хуки в «Настройки → ИИ-агенты», чтобы видеть работу."/>
+              </StackPanel>
             </Grid>
 
             <!-- ======== TIMER ======== -->

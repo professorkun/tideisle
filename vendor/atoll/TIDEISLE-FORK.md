@@ -23,6 +23,14 @@
 - **媒体键回退（回植旧版 TideIsle v0.1.0 已实机验证的做法）**：`Services/MediaService.cs` 对网易云（`cloudmusic`/`netease`）在 SMTC 返回 true 后再观察 0.6 秒，播放状态/曲目未变则发送系统媒体键；其他播放器保持上游行为不变。
 - BrimDeck 许可证原文在仓库 `vendor/third_party/BrimDeck-LICENSE.txt`。
 
+## 第三轮：去外观/聊天/小组件，改国内音乐与 Agent 监管（2026-12-26，见 ADR-0006）
+
+- **外观功能移除**：`Services/Settings.cs` 新增 `EnforceCleanLook()` 并在 `App.xaml.cs` 启动时调用，固定纯黑不透明胶囊（无玻璃/角色/雪花/主题/照片/律动）；设置侧栏隐藏「Внешний вид / Персонаж / Остров」三节；右键菜单、托盘与快捷键里的大小/主题/工作室/造型/小组件入口移除，`EnterAtelier` 恒返回、Alt 悬停与 Alt 点击失效。
+- **聊天删除 → Agent 监管**：聊天旧控件整块折叠、`EnsureChatAsync`/`FillChatProviders` 不再调用；`TabChat` 改为「Агенты（智能体/Agents）」；新增 `MainWindow.Agents.cs` 与 `ClaudeBridge.Activity` 事件，用现有钩子显示 Claude Code、Codex、Antigravity 三类的 工作中/等待审批/已完成/空闲/钩子未安装 状态、运行时长、项目与最近消息。
+- **小组件移除**：`TabWidgets` 从标签表与顶栏移除，`InitWidgets` 不再调用，托盘/右键/设置入口删除；旧数据字段保留但不再显示。
+- **国内音乐**：`MusicPlayers.All` 只保留网易云音乐网页版、QQ 音乐网页版与本地文件；删除 YouTube/Spotify/SoundCloud/Deezer/Apple Music/网络电台；`MusicSources` 只识别国内服务；`MediaService` 识别国内播放器名并对国内软件应用 SMTC 0.6 秒观察→媒体键回退，移除 Winamp/AIMP/Yandex 检测与 Yandex 名称特判。
+- 6 张语言表各新增 9 条 Agent 面板词条；`MusicPlayersTests`、`MusicSourcesTests`、`YandexVkTests` 按国内源更新。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

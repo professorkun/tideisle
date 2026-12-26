@@ -9,8 +9,9 @@ public class MusicPlayersTests
     [Fact]
     public void AnUnknownSourceIsTheFirstOne()
     {
-        Assert.Equal("radio", MusicPlayers.ById("radio").Id);
-        Assert.Equal("ytmusic", MusicPlayers.ById("gone").Id);
+        Assert.Equal("netease", MusicPlayers.ById("gone").Id);
+        Assert.Equal("netease", MusicPlayers.ById("spotify").Id);
+        Assert.DoesNotContain(MusicPlayers.All, p => p.Id is "spotify" or "ytmusic" or "youtube" or "radio");
     }
 
     [Fact]
@@ -27,8 +28,8 @@ public class MusicPlayersTests
 
     [Fact]
     public void TheQueryIsEscaped() =>
-        Assert.Equal("https://open.spotify.com/search/AC%2FDC%20%D0%9A%D0%B8%D0%BD%D0%BE",
-            MusicPlayers.AddressFor(MusicPlayers.All.Single(p => p.Id == "spotify"), " AC/DC Кино "));
+        Assert.Equal("https://music.163.com/#/search/m/?s=AC%2FDC%20%D0%9A%D0%B8%D0%BD%D0%BE",
+            MusicPlayers.AddressFor(MusicPlayers.All.Single(p => p.Id == "netease"), " AC/DC Кино "));
 
     [Fact]
     public void StationsWithoutHttpsAndSomaFmAreLeftOut()

@@ -1485,5 +1485,14 @@
  "{0} · играет": "{0} · tocando",
  "Открыть плеер": "Abrir o player",
  "Плеер": "Player",
- "Окно плеера не найдено": "A janela do player não foi encontrada"
+ "Окно плеера не найдено": "A janela do player não foi encontrada",
+ "Агенты": "Agentes",
+ "Ход работы ИИ-агентов на этом компьютере": "Progresso dos agentes de IA neste computador",
+ "Обновляется по событиям Claude Code, Codex и Antigravity.": "Atualizado ao vivo por eventos do Claude Code, Codex e Antigravity.",
+ "Подключите хуки в «Настройки → ИИ-агенты», чтобы видеть работу.": "Conecte os hooks em Configurações → Agentes de IA para ver o progresso.",
+ "Работает": "Trabalhando",
+ "Ждёт подтверждения": "Aguardando aprovação",
+ "Простой": "Ocioso",
+ "Хук не установлен": "Hooks não instalados",
+ "Последняя активность": "Última atividade"
 }

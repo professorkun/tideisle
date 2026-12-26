@@ -3385,7 +3385,7 @@ public partial class MainWindow : Window
         ApplyCaptureExclusion();
         Native.AddClipboardFormatListener(_hwnd);
         uint mods = Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT;
-        foreach (var (id, vk, name) in new[] { (1, 0x49u, "I"), (2, 0x54u, "T"), (3, 0x53u, "S"), (4, 0x52u, "R") })
+        foreach (var (id, vk, name) in new[] { (1, 0x49u, "I"), (3, 0x53u, "S"), (4, 0x52u, "R") })
             if (!Native.RegisterHotKey(_hwnd, id, mods, vk))
                 Log.Write($"Ctrl+Alt+{name} is taken by another program");
         RegisterCommandHotkey();
@@ -3485,7 +3485,7 @@ public partial class MainWindow : Window
             switch (wParam.ToInt32())
             {
                 case 1: ToggleHidden(); break;
-                case 2: ToggleTheme(); break;
+                case 2: break;   // theme switching removed with the appearance features
                 case 3: _ = RunAction("region"); break;
                 case 4: _ = RunAction("record"); break;
                 case 5 or 6: ToggleCommandBar(); break;
@@ -4122,7 +4122,7 @@ public partial class MainWindow : Window
     /// <summary>Lazy work for the tab that just became visible.</summary>
     private void OnPageShown()
     {
-        if (TabChat.IsChecked == true) _ = EnsureChatAsync();
+        if (TabChat.IsChecked == true) RefreshAgentPanel();
         else if (TabMusic.IsChecked == true) RefreshVolume();
         else if (TabSettings.IsChecked == true) RefreshSettingsPage();
         else if (TabClip.IsChecked == true) RenderClipSection();
@@ -4767,13 +4767,7 @@ public partial class MainWindow : Window
         _tray.ContextMenuStrip.Items.Add(L.T("Показать / спрятать  (Ctrl+Alt+I)"), null, (_, _) => ToggleHidden());
         _tray.ContextMenuStrip.Items.Add(L.T("Скриншот области  (Ctrl+Alt+S)"), null, (_, _) => _ = RunAction("region"));
         _tray.ContextMenuStrip.Items.Add(L.T("Выровнять по центру"), null, (_, _) => AlignIsland());
-        _tray.ContextMenuStrip.Items.Add(L.T("Сменить тему  (Ctrl+Alt+T)"), null, (_, _) => ToggleTheme());
-        _tray.ContextMenuStrip.Items.Add(L.T("Изменить виджеты"), null, (_, _) => EditWidgets(true));
-        _tray.ContextMenuStrip.Items.Add(L.T("Добавить виджет…"), null, (_, _) => EditWidgets(true, gallery: true));
-        var pauseItem = new Forms.ToolStripMenuItem(L.T("Пауза виджетов")) { CheckOnClick = false };
-        pauseItem.Click += (_, _) => ToggleWidgetsPaused();
-        _tray.ContextMenuStrip.Opening += (_, _) => pauseItem.Checked = _settings.WidgetsPaused;
-        _tray.ContextMenuStrip.Items.Add(pauseItem);
+        // appearance/theme switching and desktop widgets were removed on request
         _tray.ContextMenuStrip.Items.Add(L.T("Настройки"), null, (_, _) => OpenTab(TabSettings));
         _tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());
         _tray.ContextMenuStrip.Items.Add(L.T("Выход"), null, (_, _) => Close());

@@ -66,6 +66,7 @@ public partial class MainWindow
     /// <summary>Every tick: Alt held over the island (two ticks running, so Alt+Tab passes by) outlines the part under the cursor.</summary>
     private void WatchAltPeek()
     {
+        if (!AppearanceEnabled) return;
         bool alt = !_atelier && !_hidden && !_fullscreenHidden && (_mode is Mode.Compact or Mode.Expanded) && Island.IsMouseOver && Native.KeyDown(0x12);
         _altTicks = alt ? _altTicks + 1 : 0;
         if (_altTicks < 2 || _peek) return;
@@ -114,6 +115,7 @@ public partial class MainWindow
     /// </summary>
     private void InitAtelierTip()
     {
+        if (!AppearanceEnabled) return;
         if (IsToolRun || _demoMedia != null || _settings.AtelierTipShown || Settings.ReadOnly) return;
         var wait = new DispatcherTimer { Interval = TimeSpan.FromSeconds(75) };
         int tries = 0;

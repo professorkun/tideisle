@@ -51,6 +51,7 @@ public partial class App : Application
 
         System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance); // rasdial output
         var settings = Settings.Current;
+        settings.EnforceCleanLook();
         if (e.Args.Contains("--safe")) settings.EnterSafeMode();
         // "--lang de" previews another language without touching the saved setting
         int langArg = Array.IndexOf(e.Args, "--lang");

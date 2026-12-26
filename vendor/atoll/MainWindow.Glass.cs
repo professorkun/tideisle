@@ -832,7 +832,10 @@ public partial class MainWindow
     private void ShowSettingsPageOf(FrameworkElement element)
     {
         foreach (RadioButton nav in SettingsNav.Children)
+        {
+            if (nav.Visibility != Visibility.Visible) continue;   // removed sections are not reachable
             if (SettingsSections.Children[SettingsNav.Children.IndexOf(nav)] is FrameworkElement sec && (sec == element || sec.IsAncestorOf(element))) { nav.IsChecked = true; return; }
+        }
     }
 
     private void BuildSettingsNav()
@@ -841,8 +844,17 @@ public partial class MainWindow
         foreach (StackPanel section in SettingsSections.Children)
         {
             var parts = ((string)section.Tag).Split('|');
-            var nav = new RadioButton { Style = (Style)FindResource("SideNav"), GroupName = "SettingsNav", Content = parts[0], Tag = parts[1] };
+            bool hidden = parts[0] is "Внешний вид" or "Персонаж" or "Остров";
+            var nav = new RadioButton { Style = (Style)FindResource("SideNav"), GroupName = "SettingsNav", Content = parts[0], Tag = parts[1],
+                                        Visibility = hidden ? Visibility.Collapsed : Visibility.Visible };
             var sec = section;
+            if (hidden)
+            {
+                // Appearance, character and island-layout customisation were removed on request.
+                sec.Visibility = Visibility.Collapsed;
+                SettingsNav.Children.Add(nav);   // keep the index in step with SettingsSections
+                continue;
+            }
             nav.Checked += (_, _) =>
             {
                 foreach (UIElement s in SettingsSections.Children) s.Visibility = Visibility.Collapsed;

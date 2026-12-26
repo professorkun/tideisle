@@ -61,18 +61,7 @@ public partial class MainWindow
 
     private void Atelier_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (!_atelier)
-        {
-            // Alt+click: straight into the Atelier, at the part that was clicked (the island is never the active
-            // window, so the key is read from the keyboard itself)
-            if (!Native.KeyDown(0x12) || _hidden || _mode is not (Mode.Compact or Mode.Expanded or Mode.Toast)) return;
-            e.Handled = true;
-            var first = AtelierPartAt(e.OriginalSource as DependencyObject, out var at) ?? "pill";
-            if (at is RadioButton t) _atelierTab = t.Name;
-            EnterAtelier(first);
-            _atelierPicked = at;
-            return;
-        }
+        if (!_atelier) return;   // appearance/Atelier removed on request: Alt+click does nothing special
         e.Handled = true;   // in the Atelier a click picks a part: nothing on the island is pressed, opened or dragged
         var part = AtelierPartAt(e.OriginalSource as DependencyObject, out var box);
         if (part == null) return;
@@ -127,8 +116,12 @@ public partial class MainWindow
 
     // ================================================================ in and out
 
+    // Appearance/customisation was removed on request; the Atelier stays in the source but cannot be entered.
+    private static readonly bool AppearanceEnabled = false;
+
     private void EnterAtelier(string part)
     {
+        if (!AppearanceEnabled) return;
         _peek = false;
         if (_atelier) { ChooseAtelierPart(part); _atelierPanel?.Activate(); return; }
         if (_mode is Mode.Claude or Mode.Drop or Mode.Command) return;   // an agent's question, a file being dropped, the command bar: not now

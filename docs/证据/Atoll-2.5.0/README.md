@@ -69,3 +69,17 @@
 | 副产物清理 | 强杀进程曾留下 `%LOCALAPPDATA%\DynamicIsland\magnifier.disabled`，已删除并正常重启，玻璃重新启用 | 已处理 |
 
 > 注意：为排查通知采集，本轮临时切换过系统通知开关并发送过测试 toast；注册表两项已还原为 0，未验证测试 toast 是否在通知中心留下条目（`wpndatabase.db` 未见 toast 行）。
+
+## 7. 第三轮：去繁就简与国内音乐适配（2026-12-26，ADR-0006）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 改动 | 新增 `MainWindow.Agents.cs`；改 `App.xaml.cs`、`Services/Settings.cs`、`MainWindow.xaml(.cs)`、`MainWindow.Claude.cs`、`MainWindow.Live.cs`、`MainWindow.Customize.cs`、`MainWindow.Glass.cs`、`MainWindow.Atelier.cs`、`MainWindow.Details.cs`、`MainWindow.SettingsSearch.cs`、`Services/ClaudeBridge.cs`、`MusicPlayers.cs`、`MusicSources.cs`、`MediaService.cs`、6 张语言表、3 个测试文件；详见 ADR-0006 | 已落盘 |
+| 构建 | `dotnet build DynamicIsland.csproj -c Release`：0 警告 0 错误 | 已验证 |
+| 单测 | `dotnet test tests/DynamicIsland.Tests -c Release`：通过 475，失败 0，跳过 0（删改国外源旧断言） | 已验证 |
+| 发布/安装 | 自包含发布 300 文件 209.3 MB；安装包 `TideIsle-2.5.0-setup.exe` 60,637,716 字节，sha256 `6a352899eab543137dbb5c1992d34be0ffb0190c0a83851f6fa5d19a618e54f1`；zip sha256 `74e16043e3ca0a99a35e8e068920b016f6ca6dea9d508fd84fb0a2ee5dc65553`；静默覆盖安装退出码 0，安装目录与发布目录 DLL SHA256 均为 `7344ED669FE7D910…` | 已验证 |
+| 运行 | 新进程 `TideIsle` PID 6720，14:26:11 启动，Responding=True；日志新增 7 行无异常/崩溃；有上游提示 `Alt+Space is taken by another program`、`game in front: glass and music effects rest / back to normal`（前台游戏/全屏自动避让） | 已验证（进程/日志） |
+| 界面-朴素外观 | 14:28 `Ctrl+Alt+O` 展开后的截图（`.research/custom-hotkey.png`）显示：纯黑不透明胶囊、深色面板，无眼睛角色、雪花、玻璃反光、圣诞装饰；主页快捷按钮、天气、音乐卡片中文正常；顶栏不再显示小组件页 | 已验证（截图） |
+| 设置生效 | 运行态设置：`LiteGraphics=True, Glass=False, Character=none, MusicSource=netease`；日志 `snowfall off, widgets 0`；磁盘旧外观值保留未删，由 `EnforceCleanLook()` 每次启动在内存中覆盖 | 已验证（读写设置与日志） |
+| 智能体页/设置侧栏/音乐页截图 | 未逐一确认：继续模拟鼠标会打扰用户，用户在 14:30 明确要求不要影响其使用电脑，已停止一切鼠标/键盘/窗口切换操作（此前误用截图坐标点过几次未命中窗口/背景，未改系统设置） | **未验证（界面）**；仅代码/单测/编译覆盖 |
+| 真实功能 | Agent 事件驱动面板刷新未启动真实 Agent 实测；QQ 音乐、汽水音乐未安装；网易云真实播放/暂停/切歌本轮未复测；汽水音乐没有内置网页播放，仅走系统媒体键回退；国内歌词源未接入 | **未验证 / 缺口** |

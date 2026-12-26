@@ -144,13 +144,7 @@ public sealed class MediaService
             catch (Exception ex) { Log.Error("media: sessions", ex); }
         }
 
-        if (_session != null) { _legacy = null; return; }
-        var now = LegacyPlayers.Detect();
-        if (now != _legacy)
-        {
-            _legacy = now;
-            Changed?.Invoke();
-        }
+        _legacy = null;   // TideIsle: foreign legacy players (Winamp / AIMP / Yandex) are no longer detected
     }
 
     private int _polling;
@@ -446,7 +440,7 @@ public sealed class MediaService
             {
                 bool wasPlaying = PlayingNow(s);
                 if (!await s.TryTogglePlayPauseAsync()) Refused("play/pause", 0xB3);
-                else if (IsNetEase(_appId)) await ConfirmOrFallback("play/pause", 0xB3, s, () => Task.FromResult(PlayingNow(s) != wasPlaying));
+                else if (NeedsMediaKeyFallback(_appId)) await ConfirmOrFallback("play/pause", 0xB3, s, () => Task.FromResult(PlayingNow(s) != wasPlaying));
             }
             else if (_legacy != null) LegacyPlayers.PlayPause(_legacy);
         }
@@ -460,7 +454,7 @@ public sealed class MediaService
         {
             if (_session is { } s)
             {
-                var before = IsNetEase(_appId) ? await TrackKey(s) : null;
+                var before = NeedsMediaKeyFallback(_appId) ? await TrackKey(s) : null;
                 if (!await s.TrySkipNextAsync()) Refused("next", 0xB0);
                 else if (before != null) await ConfirmOrFallback("next", 0xB0, s, async () => await TrackKey(s) is { } now && now != before);
             }
@@ -476,7 +470,7 @@ public sealed class MediaService
         {
             if (_session is { } s)
             {
-                var before = IsNetEase(_appId) ? await TrackKey(s) : null;
+                var before = NeedsMediaKeyFallback(_appId) ? await TrackKey(s) : null;
                 if (!await s.TrySkipPreviousAsync()) Refused("previous", 0xB1);
                 else if (before != null) await ConfirmOrFallback("previous", 0xB1, s, async () => await TrackKey(s) is { } now && now != before);
             }
@@ -486,10 +480,13 @@ public sealed class MediaService
         SoonRefresh();
     }
 
-    // TideIsle v0.1.0 T-2.12 (verified on NetEase Cloud Music): its SMTC Try*Async returns true but does nothing.
-    // For that player only, watch for an observable change for 0.6 s and fall back to the system media key.
-    private static bool IsNetEase(string appId) =>
-        appId.Contains("cloudmusic", StringComparison.OrdinalIgnoreCase) || appId.Contains("netease", StringComparison.OrdinalIgnoreCase);
+    // Domestic players: SMTC Try*Async may return true and do nothing. Watch for an observable change for 0.6 s and
+    // fall back to the system media key. Covers NetEase Cloud Music, QQ Music, Soda Music and other common clients.
+    private static bool NeedsMediaKeyFallback(string appId) =>
+        ContainsAny(appId, "cloudmusic", "netease", "qqmusic", "soda", "汽水", "kugou", "kuwo", "bodian", "migu");
+
+    private static bool ContainsAny(string text, params string[] parts) =>
+        parts.Any(p => text.Contains(p, StringComparison.OrdinalIgnoreCase));
 
     private static bool PlayingNow(GlobalSystemMediaTransportControlsSession s)
     {
@@ -599,9 +596,14 @@ public sealed class MediaService
         if (string.IsNullOrEmpty(aumid)) return "";
         if (aumid.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase) && WebPlayerName.Length > 0) return WebPlayerName;
         if (IsOwn(aumid)) return "TideIsle";
-        // the Yandex Music app ("ru.yandex.desktop.music") and its old Store version ("A025C540.Yandex.Music_…!App")
-        if (aumid.Contains("yandex", StringComparison.OrdinalIgnoreCase) && aumid.Contains("music", StringComparison.OrdinalIgnoreCase))
-            return L.T("Яндекс Музыка");
+        // TideIsle: domestic music clients only (the foreign services were removed from the product)
+        if (ContainsAny(aumid, "cloudmusic", "netease")) return "网易云音乐";
+        if (aumid.Contains("qqmusic", StringComparison.OrdinalIgnoreCase)) return "QQ音乐";
+        if (ContainsAny(aumid, "soda", "汽水")) return "汽水音乐";
+        if (aumid.Contains("kugou", StringComparison.OrdinalIgnoreCase)) return "酷狗音乐";
+        if (aumid.Contains("kuwo", StringComparison.OrdinalIgnoreCase)) return "酷我音乐";
+        if (aumid.Contains("bodian", StringComparison.OrdinalIgnoreCase)) return "波点音乐";
+        if (aumid.Contains("migu", StringComparison.OrdinalIgnoreCase)) return "咪咕音乐";
         // installed web apps: "Chrome._crx_<id>", "MSEdge._crx_<id>"
         var crx = aumid.IndexOf("._crx_", StringComparison.OrdinalIgnoreCase);
         if (crx > 0) return (aumid[..crx].Equals("MSEdge", StringComparison.OrdinalIgnoreCase) ? "Edge" : aumid[..crx]) + L.T(" · веб-приложение");

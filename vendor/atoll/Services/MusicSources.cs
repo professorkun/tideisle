@@ -3,8 +3,9 @@ using System.Diagnostics;
 namespace DynamicIsland.Services;
 
 /// <summary>
-/// Where a liked track was playing, and how to find it there again. Windows tells which program plays, not which
-/// track page: the track is opened as a search in the same service (Spotify in its app, the rest on their sites).
+/// Where a liked track was playing, and how to find it there again. TideIsle keeps domestic services only:
+/// NetEase Cloud Music, QQ Music and Soda Music (which currently has no confirmed PC web player, so its link opens
+/// the official site).
 /// </summary>
 public static class MusicSources
 {
@@ -13,14 +14,9 @@ public static class MusicSources
 
     private static readonly (string[] Hints, Source Source)[] Known =
     [
-        (["spotify"], new("Spotify", "spotify:search:{0}")),
-        (["cinhimbnkkghhklpknlkffjgod", "youtube music"], new("YouTube Music", "https://music.youtube.com/search?q={0}")),
-        (["yandex.desktop.music", "yandex.music", "yandexmusic", "яндекс музыка", "yandex music"], new("Яндекс Музыка", "https://music.yandex.ru/search?text={0}")),
-        (["applemusic", "apple music"], new("Apple Music", "https://music.apple.com/search?term={0}")),
-        (["deezer"], new("Deezer", "https://www.deezer.com/search/{0}")),
-        (["soundcloud"], new("SoundCloud", "https://soundcloud.com/search?q={0}")),
-        (["vk.com", "vk music", "vk музыка", "вконтакте"], new("VK Музыка", "https://vk.com/audio?q={0}")),
-        (["youtube"], new("YouTube", "https://www.youtube.com/results?search_query={0}")),
+        (["cloudmusic", "netease", "网易云音乐", "music.163.com"], new("网易云音乐", "https://music.163.com/#/search/m/?s={0}")),
+        (["qqmusic", "qq音乐", "y.qq.com"], new("QQ音乐", "https://y.qq.com/n/ryqq/search?w={0}")),
+        (["qishui", "soda", "汽水音乐"], new("汽水音乐", "https://www.qishui.com/")),
     ];
 
     /// <summary>

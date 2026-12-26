@@ -79,6 +79,9 @@ public sealed class ClaudeBridge
     public event Action<ClaudePlan.Snapshot>? PlanChanged;
     /// <summary>A real call from an agent's hook arrived: "Claude Code" or "Codex" (background thread).</summary>
     public event Action<string>? EventArrived;
+
+    /// <summary>Every hook event with its name and project folder (for the agent-progress page): agent, event name, project.</summary>
+    public event Action<string, string, string>? Activity;
     /// <summary>The check from Settings came through the installed hook: its nonce (background thread).</summary>
     public event Action<string>? CheckArrived;
     private readonly ClaudePlan _plan = new();
@@ -148,6 +151,10 @@ public sealed class ClaudeBridge
             // "Check" in Settings ran the installed hook: it got here, nothing to show
             if (json["atoll_check"] is JsonValue check && check.TryGetValue<string>(out var nonce)) { CheckArrived?.Invoke(nonce); goto answer; }
             EventArrived?.Invoke(agent);
+            var activity = ctx.Request.Url?.AbsolutePath == "/permission"
+                ? "PermissionRequest"
+                : json["hook_event_name"]?.GetValue<string>() ?? json["hookEventName"]?.GetValue<string>() ?? "";
+            Activity?.Invoke(agent, activity, project);
 
             switch (ctx.Request.Url?.AbsolutePath)
             {

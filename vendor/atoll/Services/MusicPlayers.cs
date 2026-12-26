@@ -22,21 +22,16 @@ public static class MusicPlayers
 
     public static readonly Player[] All =
     [
-        new("ytmusic", "YouTube Music", "https://music.youtube.com/", "https://music.youtube.com/search?q={0}", "https://music.youtube.com/library/playlists"),
-        new("youtube", "YouTube", "https://www.youtube.com/", "https://www.youtube.com/results?search_query={0}", "https://www.youtube.com/feed/playlists"),
-        new("spotify", "Spotify", "https://open.spotify.com/", "https://open.spotify.com/search/{0}", "https://open.spotify.com/collection/playlists"),
-        new("soundcloud", "SoundCloud", "https://soundcloud.com/", "https://soundcloud.com/search?q={0}", "https://soundcloud.com/you/sets"),
-        new("deezer", "Deezer", "https://www.deezer.com/", "https://www.deezer.com/search/{0}", "https://www.deezer.com/profile/me/playlists"),
-        new("apple", "Apple Music", "https://music.apple.com/", "https://music.apple.com/search?term={0}", "https://music.apple.com/library/all-playlists"),
-        new("radio", "Радио"),
+        // TideIsle: foreign web players and internet radio were removed; only domestic services and local files remain.
+        new("netease", "网易云音乐", "https://music.163.com/", "https://music.163.com/#/search/m/?s={0}", "https://music.163.com/#/discover/toplist"),
+        new("qqmusic", "QQ音乐", "https://y.qq.com/", "https://y.qq.com/n/ryqq/search?w={0}", "https://y.qq.com/n/ryqq/toplist/4"),
         new("files", "Свои файлы"),
     ];
 
     /// <summary>Pop-ups that stay in Atoll: the services and their sign-in pages.</summary>
     public static readonly string[] Hosts =
     [
-        "youtube.com", "spotify.com", "soundcloud.com", "deezer.com", "music.apple.com",
-        "accounts.google.com", "appleid.apple.com", "idmsa.apple.com", "www.facebook.com",
+        "music.163.com", "163.com", "y.qq.com", "qq.com",
     ];
 
     /// <summary>The source with this id; the first one when it is unknown.</summary>

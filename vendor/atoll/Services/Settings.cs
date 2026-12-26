@@ -79,6 +79,49 @@ public sealed class Settings
     /// <summary>The settings of this run, read on first use (tests never read the user's file).</summary>
     public static Settings Current => _current.Value;
 
+    /// <summary>
+    /// TideIsle: the appearance/customisation features were removed on request, so the island uses one sober,
+    /// fixed look (solid dark pill, no glass, characters, snow, themes, outfits or photo). Applied at every start.
+    /// </summary>
+    public void EnforceCleanLook()
+    {
+        DarkTheme = true;
+        IslandColor = "#000000";
+        AccentColor = "";
+        ThemeId = "";
+        Scene = "";
+        IslandPhoto = false;
+        GlassOpacity = 1;
+        LiquidWaves = false;
+        Character = "none";
+        Reactive = false;
+        MusicWaves = false;
+        ClaudeGlow = false;
+        HandDrawn = false;
+        Glass = false;
+        ShowShadow = false;
+        Roundness = 100;
+        IdleOpacity = 100;
+        LiteGraphics = true;
+        Font = "";
+        Garland = "";
+        NewYearMode = "off";
+        NewYearSnow = false;
+        NewYearSnowfall = false;
+        NewYearFrost = false;
+        NewYearFrostAlways = false;
+        NewYearSnowfallLight = false;
+        NewYearHats = false;
+        NewYearFireworks = false;
+        NewYearBells = false;
+        Outfits.Clear();
+        OutfitOn = "";
+        OutfitBefore = null;
+        AtelierTipShown = true;
+        HiddenTabs.Remove("TabChat");
+        HiddenTabs.Remove("TabWidgets");
+    }
+
     // weather
     public string City { get; set; } = "";
 

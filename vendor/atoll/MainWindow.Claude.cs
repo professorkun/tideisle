@@ -24,15 +24,17 @@ public partial class MainWindow
         _bridge.Start();
         // test and picture runs leave the user's ~/.claude and ~/.codex alone
         if (!App.TestRun) ClaudeHooks.RefreshScript();
-        FillChatProviders();
+        InitAgentMonitor();   // replaces the removed chat page with live AI-agent supervision
     }
 
     private void EnqueuePermission(ClaudeBridge.PermissionRequest req)
     {
         _claudeQueue.Enqueue(req);
+        NoteAgentPermission(req);
         // the hook gives up after ~110 s and Claude Code asks in the terminal instead
         _ = req.Decision.Task.ContinueWith(_ => Dispatcher.BeginInvoke(() =>
         {
+            NoteAgentPermissionClosed(req.Agent);
             if (_claudeCurrent == req) NextPermission();
         }));
         if (_claudeCurrent == null) NextPermission();
@@ -84,6 +86,7 @@ public partial class MainWindow
     {
         // the permission prompt itself is already on the island
         if (n.Kind == "permission_prompt" && _claudeCurrent != null) return;
+        NoteAgentNotice(n);
 
         var title = n.Kind == "stop" ? n.Agent switch { "Codex" => L.T("Codex закончил"), "Antigravity" => L.T("Antigravity закончил"), _ => L.T("Claude Code закончил") }
                   : string.IsNullOrWhiteSpace(n.Title) ? n.Agent : n.Title;

@@ -6,10 +6,10 @@ namespace DynamicIsland.Tests;
 public class YandexVkTests
 {
     [Theory]
-    [InlineData("ru.yandex.desktop.music", "Яндекс Музыка")]
-    [InlineData("A025C540.Yandex.Music_vfvw9svesycw6!App", "Яндекс Музыка")]
-    [InlineData("Spotify.exe", "Spotify")]
-    [InlineData("308046B0AF4A39CB", "Браузер")]
+    [InlineData("cloudmusic.exe", "网易云音乐")]
+    [InlineData("QQMusic.exe", "QQ音乐")]
+    [InlineData("SodaMusic.exe", "汽水音乐")]
+    [InlineData("kuwo.exe", "酷我音乐")]
     public void PlayerNames(string aumid, string name) => Assert.Equal(name, MediaService.PrettyAppName(aumid));
 
     [Fact]

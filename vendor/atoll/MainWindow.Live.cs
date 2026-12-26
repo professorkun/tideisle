@@ -63,7 +63,7 @@ public partial class MainWindow
         };
         Safely("shell hook", InitShellHook);
         Safely("check page", InitSelfCheck);
-        Safely("widgets", InitWidgets);
+        // widgets were removed on request: no desktop widgets are restored or created
         Safely("system settings", WatchSystemSettings);
         Safely("welcome", InitWelcome);
 

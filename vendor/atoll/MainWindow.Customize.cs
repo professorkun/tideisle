@@ -190,14 +190,15 @@ public partial class MainWindow
     // ================================================================ tabs: order and which ones are shown
 
     private static readonly string[] DefaultTabOrder =
-        ["TabHome", "TabMusic", "TabWeather", "TabChat", "TabTimer", "TabClip", "TabNotes", "TabCalendar", "TabSystem", "TabWidgets"];
+        ["TabHome", "TabMusic", "TabWeather", "TabChat", "TabTimer", "TabClip", "TabNotes", "TabCalendar", "TabSystem"];
 
-    private RadioButton[] AllPageTabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabNotes, TabCalendar, TabSystem, TabWidgets];
+    // Widgets were removed on request (TabWidgets is detached from the strip in ApplyTabLayout).
+    private RadioButton[] AllPageTabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabNotes, TabCalendar, TabSystem];
 
     private RadioButton[]? _pageTabs;
 
     /// <summary>The page tabs the way the user arranged them (hidden ones left out).</summary>
-    private RadioButton[] PageTabs => _pageTabs ??= OrderedTabs().Where(t => !_settings.HiddenTabs.Contains(t.Name) || t == TabHome).ToArray();
+    private RadioButton[] PageTabs => _pageTabs ??= OrderedTabs().Where(t => !_settings.HiddenTabs.Contains(t.Name) || t == TabHome || t == TabChat).ToArray();
 
     private List<RadioButton> OrderedTabs()
     {
@@ -211,6 +212,7 @@ public partial class MainWindow
     {
         _pageTabs = null;
         var ordered = OrderedTabs();
+        TabStrip.Children.Remove(TabWidgets);
         foreach (var t in ordered) TabStrip.Children.Remove(t);
         foreach (var t in ordered)
         {
@@ -429,12 +431,6 @@ public partial class MainWindow
                 _settings.Save();
                 ApplyTabLayout();
             })));
-        var widgets = new Button { Style = (Style)FindResource("AccentPill"), Content = L.T("Изменить виджеты"), Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left };
-        widgets.Click += (_, _) => EditWidgets(true);
-        IslandHost.Children.Add(SettingsTile(L.T("ВИДЖЕТЫ НА РАБОЧЕМ СТОЛЕ"),
-            SettingsHint(L.T("Стеклянные карточки на рабочем столе: музыка, погода, часы, календарь, таймер, заметки, загрузка процессора, видеокарты, памяти, диска и сети. Добавляйте их и двигайте в режиме изменения.")),
-            widgets));
-
         // Behaviour: how soon it opens under the cursor
         HoverDelayHost.Children.Add(SettingsSlider(L.T("Задержка раскрытия при наведении"), 0, 800, 50, () => _settings.HoverDelay, v => _settings.HoverDelay = v, v => L.F("{0} мс", v)));
 

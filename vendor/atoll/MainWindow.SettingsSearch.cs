@@ -60,6 +60,7 @@ public partial class MainWindow
         for (int i = 0; i < SettingsSections.Children.Count && i < SettingsNav.Children.Count; i++)
         {
             var section = (FrameworkElement)SettingsSections.Children[i];
+            if (SettingsNav.Children[i] is UIElement navEl && navEl.Visibility == Visibility.Collapsed) continue;   // removed sections are not searchable
             string page = ((RadioButton)SettingsNav.Children[i]).Content as string ?? "";
             foreach (var (el, text) in SettingTexts(section))
             {
