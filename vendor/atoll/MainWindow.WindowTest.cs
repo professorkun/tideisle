@@ -139,6 +139,14 @@ public partial class MainWindow
         Check($"put away: beside the handle the click goes through ({Name(With(new Point(hb.Right + 60, hmid.Y)))})", With(new Point(hb.Right + 60, hmid.Y)) != _hwnd);
         ShowIsland(); await Task.Delay(1500);
 
+        // light graphics: the fold leaves the drawn outline shifted up, and the handle opens without a frame loop
+        _settings.LiteGraphics = true;
+        HideIsland(animate: true); await Task.Delay(900);
+        Check($"put away with light graphics: hidden, handle shown, outline shifted ({_hidden}, {Handle.IsVisible}, {IslandShift.Y:0.0})", _hidden && Handle.IsVisible && IslandShift.Y < -20);
+        ShowIsland(); await Task.Delay(500);
+        Check($"opened from the handle with light graphics: at rest on screen (shift {IslandShift.Y:0.0}, opacity {Root.Opacity:0.00})",
+            !_hidden && Island.IsVisible && Math.Abs(IslandShift.Y) < 1 && Math.Abs(IslandShift.X) < 1 && Root.Opacity > 0.95);
+
         _fakeCursor = null;
         UpdateClickThrough();
         backdrop.Close();

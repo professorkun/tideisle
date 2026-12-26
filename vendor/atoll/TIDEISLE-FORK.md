@@ -63,6 +63,11 @@
 
 - `MainWindow.NewYear.cs` 新增 `NewYearFeature=false` 静态只读开关：`NewYearOn` 恒 false、`NewYearMinute()`/`NewYearEarly()` 直接返回、`BuildNewYearTile()` 清空并折叠 `NewYearHost`（不再创建新年设置块）；`Settings.ApplyFeatureLimits()` 设 `NewYearMode="off"`。彩灯、阵雪、霜白、圣诞帽、跨年烟花/提示、雪橇铃全部停用；其余外观（主题/配色/玻璃/照片等）保持可用。
 
+## 第十轮：修复轻量图形下点收起横条后岛体不可见（2026-12-26 16:26，见 ADR-0013）
+
+- `MainWindow.xaml.cs` → `ShowIsland()`：`_y.Snap(0)` 后立即 `ShiftIsland()`，把弹簧复位写回 `IslandShift`；原先轻量图形（`LiteGraphics=true`）下 `Emerge()` 提前返回且 `Kick()` 不启动帧循环，`IslandShift.Y` 仍保留收起动画留下的 -84 左右位移，导致岛体已显示却停在屏幕上方不可见。
+- `MainWindow.WindowTest.cs`：新增轻量图形下带动画收起 → 点横条恢复的回归断言（`IslandShift` 从 -84 回到 0、岛可见、根透明度恢复）。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

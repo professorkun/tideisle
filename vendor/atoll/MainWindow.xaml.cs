@@ -4380,6 +4380,7 @@ public partial class MainWindow : Window
         ClampPosition();
         Island.Visibility = Visibility.Visible;
         _y.Snap(0);
+        ShiftIsland();   // put the drawn outline back at once: light graphics does not start the frame loop here
         if (_mode != Mode.Compact) SetMode(Mode.Compact);
         Emerge();   // out of a point where it stands, or out of the edge it is flush with
         if (!Attached && !_inBar) Kick(3);
