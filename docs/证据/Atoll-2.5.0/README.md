@@ -106,3 +106,13 @@
 | 智能体动画 | `CharacterView.AgentWorking/AgentDone`；`DrawAgentWorking` 右上蓝色旋转弧+身体轻快浮动；`DrawAgentDone` 四角金色闪星 + `Cheer()` + `Emote(Laugh)`；`TickAgentMonitor` 每秒按钩子状态/本机 CPU 活跃驱动；钩子 Stop 通知触发；DSH/WorkBuddy/豆包工作从活跃回落触发庆祝并弹 6.5 秒「X · 任务完成 / 请查看结果」（新增词条×6 表，1505 条/表）。无窗口渲染 `agent-states.png` 确认 Idle/Working/Done 三态 | 渲染已验证；实机真实任务触发未验证；本机类为 CPU 推断 |
 | 构建/测试/打包 | `dotnet build -c Release` 0 警告 0 错误；`dotnet test` 475/475；安装包 60,641,501 字节，sha256 `4f4f2dd88ff1e0070a7bf5baa7ea606e8005b77fd547dad63465607d7dc27e19`；zip sha256 `7bcd363c6b424646bd15e171d4a8d10f91ad4c256846dcb891c391694d3157d1` | 已验证 |
 | 安装/运行 | 15:28 静默覆盖安装退出码 0；安装目录 TideIsle.dll 与发布一致（sha16 `4CA7BE9E2F282CBB`）；新进程 PID 15936（15:28:15 启动，Responding=True）；新日志 5 行无异常（含歌词查询信息行）；屏幕截图顶部胶囊为简洁黑色胶囊 + 大肥鱼，正常。本轮安装重启是用户前一轮「安装上」后的延续更新，未再做鼠标/键盘模拟 | 已验证（进程/日志/截图）；新界面细节未点选 |
+
+## 10. 第六轮：智能体列表按运行状态排序（2026-12-26 15:39，ADR-0009）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 代码 | `MainWindow.Agents.RefreshAgentPanel` 改为 `AgentOrder.OrderBy(a => AgentPriority(a, AgentOf(a)))`（稳定排序）；优先级：本机类 `active`=0、`running`=1；钩子类 `waiting`/`working`=1、`done`=2、`idle` 且钩子已装=3；本机 `off` 与钩子未装=4；同级保持 Claude Code→Codex→Antigravity→DSH→WorkBuddy→豆包工作。每秒 `TickAgentMonitor` 刷新页面时重新排序 | 已改 |
+| 构建/测试 | `dotnet build -c Release` 0 警告 0 错误；`dotnet test` 475/475 通过 | 已验证 |
+| 打包 | 安装包 60,643,515 字节，sha256 `1b1152bf0c00d82abf65775bd0eb44e7968061fb5e0368be61d5ca45fab598d7`；zip sha256 `7a63d8116ad40918828c3f974acdd1233c10b5e5cad7b854ab59bd7541e99d0d`；发布/安装 DLL sha16 `CA1E0F567061052D` 一致 | 已验证 |
+| 安装/运行 | 15:40 静默覆盖安装退出码 0；新进程 PID 13920（15:40:05 启动，Responding=True）；新日志无 error/exception/unhandled（含媒体会话切换与歌词查询信息行） | 已验证（进程/日志） |
+| 界面顺序 | 未实机点击智能体页截图确认（不打扰用户看视频）；按状态每秒重排，DSH 活跃时应排首位 | **未验证（界面）** |

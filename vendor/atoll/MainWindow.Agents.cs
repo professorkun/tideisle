@@ -237,7 +237,17 @@ public partial class MainWindow
     {
         if (AgentListPanel is null) return;
         AgentListPanel.Children.Clear();
-        foreach (var agent in AgentOrder) AgentListPanel.Children.Add(BuildAgentRow(agent, AgentOf(agent)));
+        // Running work first: active (CPU) > waiting/working/running > recently done/idle with hooks > idle/not running.
+        // OrderBy is stable, so equal states keep the original AgentOrder (Claude Code, Codex, Antigravity, DSH, WorkBuddy, 豆包工作).
+        foreach (var agent in AgentOrder.OrderBy(a => AgentPriority(a, AgentOf(a))))
+            AgentListPanel.Children.Add(BuildAgentRow(agent, AgentOf(agent)));
+    }
+
+    private static int AgentPriority(string agent, AgentProgress p)
+    {
+        if (p.ProcessMonitored)
+            return p.State switch { "active" => 0, "running" => 1, _ => 4 };
+        return p.State switch { "waiting" or "working" => 1, "done" => 2, "idle" when AgentHooksInstalled(agent) => 3, _ => 4 };
     }
 
     /// <summary>A task finished: the character cheers and sparkles for 8 s; inferred local-app completions also show a toast.</summary>

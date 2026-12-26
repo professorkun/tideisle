@@ -45,6 +45,10 @@
 - 新增 `CharacterView.AgentWorking/AgentDone`：工作中右上角旋转蓝色圆弧+身体轻快浮动（`DrawAgentWorking`）；完成时四角金色闪烁星星 + `Cheer()` + `Emote(Laugh)`（`DrawAgentDone`）。
 - `MainWindow.Agents.cs`：`TickAgentMonitor` 每秒采样进程并刷新角色状态；钩子 Stop 通知触发角色庆祝（原 Stop 提示条保留）；DSH/WorkBuddy/豆包工作从活跃回落到空闲时弹出「X · 任务完成 / 请查看结果」提示条并庆祝。新增 2 条词条×6 语言表（1505 条/表）。
 
+## 第六轮：智能体列表按运行状态排序（2026-12-26 15:39，见 ADR-0009）
+
+- `MainWindow.Agents.RefreshAgentPanel`：`AgentOrder.OrderBy(a => AgentPriority(a, AgentOf(a)))` 稳定排序；优先级 0 本机 `active`、1 本机 `running` 或钩子 `working`/`waiting`、2 钩子 `done`、3 钩子 `idle`（已装钩子）、4 未运行/未装钩子；同级保持原顺序。每秒 `TickAgentMonitor` 刷新即重排。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。
