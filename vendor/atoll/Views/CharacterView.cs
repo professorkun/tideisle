@@ -19,21 +19,8 @@ public sealed partial class CharacterView : FrameworkElement
 {
     public static readonly (string Id, string Name)[] All =
     [
-        ("eyes", L.T("Глазки")), ("cat", L.T("Кот")), ("ghost", L.T("Призрак")), ("robot", L.T("Робот")),
-        ("fish", L.T("Рыбка")), ("dafeiyu", "大肥鱼"), ("planet", L.T("Планета")), ("slime", L.T("Слайм")), ("pulse", L.T("Пульс")),
-        ("bunny", L.T("Зайчик")), ("owl", L.T("Сова")), ("dino", L.T("Дино")), ("star", L.T("Звёздочка")),
-        ("cloud", L.T("Облачко")), ("claude", "Claude"), ("clawd", "Claude Code"),
-        // 1.8
-        ("dog", L.T("Пёсик")), ("fox", L.T("Лиса")), ("panda", L.T("Панда")), ("bear", L.T("Мишка")),
-        ("frog", L.T("Лягушка")), ("penguin", L.T("Пингвин")), ("chick", L.T("Цыплёнок")), ("pig", L.T("Хрюша")),
-        ("koala", L.T("Коала")), ("mouse", L.T("Мышка")), ("bee", L.T("Пчёлка")), ("octopus", L.T("Осьминог")),
-        ("mushroom", L.T("Грибочек")), ("cactus", L.T("Кактус")), ("alien", L.T("Пришелец")), ("bat", L.T("Летучая мышь")),
-        ("moon", L.T("Луна")), ("sun", L.T("Солнышко")), ("flame", L.T("Огонёк")), ("drop", L.T("Капелька")),
-        ("heart", L.T("Сердечко")), ("pumpkin", L.T("Тыква")),
-        // the New Year
-        ("santa", L.T("Дед Мороз")), ("reindeer", L.T("Олень")), ("elf", L.T("Эльф")),
-        // nobody at all: the pill is just the clock (and the gap closes)
-        ("none", L.T("Без персонажа")),
+        // TideIsle: trimmed to four characters on request — eyes, robot, 大肥鱼 and Claude Code (`clawd`).
+        ("eyes", L.T("Глазки")), ("robot", L.T("Робот")), ("dafeiyu", "大肥鱼"), ("clawd", "Claude Code"),
     ];
 
     private string _kind = "eyes";
@@ -62,6 +49,11 @@ public sealed partial class CharacterView : FrameworkElement
     public Color? Tint { get; set; }
     /// <summary>Hand-drawn look: held frames (12 fps), ink outlines and a gentle line boil.</summary>
     public bool Sketch { get; set; }
+
+    /// <summary>TideIsle: an AI agent is working or waiting for approval — a spinner and a livelier bob.</summary>
+    public bool AgentWorking { get; set; }
+    /// <summary>TideIsle: an AI agent just completed its task — twinkling sparkles around the character.</summary>
+    public bool AgentDone { get; set; }
 
     private double _t;
     private double _nextBlink = 2;
@@ -145,6 +137,7 @@ public sealed partial class CharacterView : FrameworkElement
         // the pulse line has no eyes: the cursor and a blink change nothing in it
         bool eyes = _kind != "pulse";
         bool lively = _emoteLeft > 0 || _happy > 0 || !_jump.IsSettled || Mood == CharacterMood.Music || _beat > 0.02
+                      || AgentWorking || AgentDone
                       || eyes && (_blink > 0 || Math.Abs(_lookX - _drawnLookX) > 0.015 || Math.Abs(_lookY - _drawnLookY) > 0.015);
         double interval = lively ? 0 : Mood == CharacterMood.Sleep ? 1 / 8.0 : 1 / 15.0;
         if (_sinceDraw + 1e-6 < interval) return;
@@ -175,6 +168,7 @@ public sealed partial class CharacterView : FrameworkElement
         _emoNow = _emoteLeft > 0 ? _emote : Emotion.None;
         var mood = _happy > 0 || _emoNow == Emotion.Laugh ? CharacterMood.Happy : Mood;
         if (_emoNow is not (Emotion.None or Emotion.Laugh) && mood is CharacterMood.Sleep or CharacterMood.Think) mood = CharacterMood.Idle;
+        if (AgentWorking && mood is CharacterMood.Sleep or CharacterMood.Think) mood = CharacterMood.Idle;
         double w = ActualWidth, h = ActualHeight, cx = w / 2, cy = h / 2;
         double et = EmoteTime - _emoteLeft;     // seconds into the emotion
 
@@ -202,6 +196,7 @@ public sealed partial class CharacterView : FrameworkElement
         double dance = mood == CharacterMood.Music ? Math.Abs(Math.Sin(_t * 7)) * (1.2 + _beat * 3.2) : 0;
         double breathe = Math.Sin(_t * (mood == CharacterMood.Sleep ? 1.2 : 2.2)) * 0.5;
         double y = cy + _jump.Value * 0.1 - dance + breathe;
+        if (AgentWorking) y += Math.Sin(_t * 10) * 0.9;
 
         // the line boil: each new drawing sits a hair off the last one, like retraced frames
         bool boil = Sketch && Kind is not ("claude" or "clawd");
@@ -227,6 +222,8 @@ public sealed partial class CharacterView : FrameworkElement
             dc.Pop();
             if (Kind != "none") DrawEmotion(dc, w, h, cx, cy, et);
         }
+        if (AgentWorking) DrawAgentWorking(dc, w, h, cx, y);
+        if (AgentDone) DrawAgentDone(dc, w, h, cx, y);
         if (Kind == "none") return;
         if (mood == CharacterMood.Sleep) DrawZ(dc, w - 5, 5);
         if (mood == CharacterMood.Think) DrawDots(dc, w - 8, 3);

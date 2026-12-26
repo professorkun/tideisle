@@ -39,14 +39,15 @@ public partial class MainWindow
     ];
     private readonly Dictionary<string, AgentProgress> _agentProgress = new(StringComparer.OrdinalIgnoreCase);
     private DispatcherTimer? _agentClock;
+    private DateTime _agentDoneUntil;
 
     private void InitAgentMonitor()
     {
         _bridge.Activity += (agent, evt, project) => Dispatcher.BeginInvoke(() => NoteAgentActivity(agent, evt, project));
         _agentClock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _agentClock.Tick += (_, _) => { if (_mode == Mode.Expanded && TabChat.IsChecked == true) RefreshAgentPanel(); };
+        _agentClock.Tick += (_, _) => TickAgentMonitor();
         _agentClock.Start();
-        RefreshAgentPanel();
+        TickAgentMonitor();
     }
 
     private AgentProgress AgentOf(string agent)
@@ -67,7 +68,8 @@ public partial class MainWindow
         }
         else if (evt == "Stop")
         {
-            p.State = "done";
+            // The /notify Stop notice carries the last message; it marks the agent done and triggers the celebration.
+            // Antigravity may send Stop while a continuation is still active — such a run is not finished yet.
         }
         else
         {
@@ -110,8 +112,10 @@ public partial class MainWindow
         if (text.Length > 0) p.Message = text;
         if (n.Kind == "stop")
         {
+            bool first = p.State != "done";
             p.State = "done";
             p.Pending = 0;
+            if (first) CelebrateAgentDone(n.Agent, toast: false);
         }
         else if (p.State is "idle" or "done")
         {
@@ -189,6 +193,7 @@ public partial class MainWindow
             p.WindowTitle = title;
             p.Message = title.Length > 120 ? title[..120] + "…" : title;
         }
+        bool wasActive = p.State == "active";
         if (p.LastCpuAt != default)
         {
             var dt = (now - p.LastCpuAt).TotalSeconds;
@@ -215,14 +220,36 @@ public partial class MainWindow
         }
         p.LastCpuAt = now;
         p.LastCpuSeconds = cpu;
+        if (wasActive && p.State != "active") CelebrateAgentDone(agent, toast: true);
+    }
+
+    /// <summary>Every second: sample the local apps, drive the character's working/done state, refresh the page if visible.</summary>
+    private void TickAgentMonitor()
+    {
+        foreach (var (agent, names) in ProcessMonitored) SampleProcess(agent, AgentOf(agent), names);
+        bool working = _agentProgress.Any(kv => kv.Value.ProcessMonitored ? kv.Value.State == "active" : kv.Value.State is "working" or "waiting");
+        Character.AgentWorking = working;
+        Character.AgentDone = DateTime.Now < _agentDoneUntil;
+        if (_mode == Mode.Expanded && TabChat.IsChecked == true) RefreshAgentPanel();
     }
 
     private void RefreshAgentPanel()
     {
         if (AgentListPanel is null) return;
-        foreach (var (agent, names) in ProcessMonitored) SampleProcess(agent, AgentOf(agent), names);
         AgentListPanel.Children.Clear();
         foreach (var agent in AgentOrder) AgentListPanel.Children.Add(BuildAgentRow(agent, AgentOf(agent)));
+    }
+
+    /// <summary>A task finished: the character cheers and sparkles for 8 s; inferred local-app completions also show a toast.</summary>
+    private void CelebrateAgentDone(string agent, bool toast)
+    {
+        _agentDoneUntil = DateTime.Now.AddSeconds(8);
+        Character.AgentDone = true;
+        Character.Cheer();
+        Character.Emote(Views.Emotion.Laugh);
+        if (toast)
+            ShowToast("\uE73E", agent + " · " + L.T("Задача выполнена"), L.T("Проверьте результат"), null, (Brush)FindResource("Accent"), ms: 6500, keep: true);
+        Log.Write("agent done: " + agent);
     }
 
     private string AgentStateLabel(string agent, AgentProgress p)

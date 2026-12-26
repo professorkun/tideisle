@@ -1501,5 +1501,7 @@
  "Запущено": "Läuft",
  "Активно": "Aktiv",
  "Не запущено": "Nicht gestartet",
- "Процессов: {0}": "Prozesse: {0}"
+ "Процессов: {0}": "Prozesse: {0}",
+ "Задача выполнена": "Aufgabe abgeschlossen",
+ "Проверьте результат": "Ergebnis prüfen"
 }

@@ -94,3 +94,15 @@
 | 大肥鱼角色 | `CharacterView.All` 增 `("dafeiyu","大肥鱼")`；`DrawDafeiyu` 原创 Q 版蓝鲸，蓝渐变胖身/白肚皮/尾鳍摆动/胸鳍/大眼/腮红/微笑/水柱；默认（旧值 eyes/none/空）切到 dafeiyu，其他角色保留可选。无窗口 `RenderTargetBitmap` 四联图渲染后人工查看正常，图存 `docs/证据/Atoll-2.5.0/dafeiyu-character-sheet.png` | 角色渲染已验证（附图）；实机切换未验证 |
 | 构建/测试 | `dotnet build -c Release`：0 警告 0 错误；`dotnet test`：475/475 通过；自包含发布 300 文件 209.3 MB；重打安装包 60,643,136 字节（sha256 `a24a27d1ddd10e1501a7d2f597dd8b31e37e57671a0dfefb10c8d2cbcdbf9157`） | 已验证 |
 | 运行中的 TideIsle | PID 6720 仍为上一版构建，未结束、未重启、未覆盖安装，也未再发送鼠标/键盘/窗口切换；新版本需用户方便时重启/安装后生效 | 按「不要影响我使用电脑」保留现状 |
+
+> 后续 15:12 已按用户「安装上」覆盖安装第四轮构建并启动（PID 17468，后由第五轮安装替换），详见当日日志。
+
+## 9. 第五轮：音乐页精简、四角色与智能体工作/完成动画（2026-12-26 15:17，ADR-0008）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 音乐页 | XAML 将源 chips（网易云/QQ/我的文件）、搜索框、歌单/视图/停止按钮、结果区与内嵌 WebView 整块包进 `Visibility="Collapsed"`；只留正在播放卡片+歌词。`LikeButton`、`LikedToggle`、`LikedPanel` 折叠，`RefreshMusicExtras` 强制隐藏爱心；本地收藏入口不再可见。SMTC 不提供收藏写入，不做假同步 | 代码已改；未实机点选验证 |
+| 角色精简 | `CharacterView.All` 只留 `eyes`、`robot`、`dafeiyu`、`clawd`（Claude Code）；`EnforceCleanLook` 其他值回退 `dafeiyu`。无窗口渲染 `docs/证据/Atoll-2.5.0/kept-characters.png` 确认 4 个 | 渲染已验证；实机画廊未点验 |
+| 智能体动画 | `CharacterView.AgentWorking/AgentDone`；`DrawAgentWorking` 右上蓝色旋转弧+身体轻快浮动；`DrawAgentDone` 四角金色闪星 + `Cheer()` + `Emote(Laugh)`；`TickAgentMonitor` 每秒按钩子状态/本机 CPU 活跃驱动；钩子 Stop 通知触发；DSH/WorkBuddy/豆包工作从活跃回落触发庆祝并弹 6.5 秒「X · 任务完成 / 请查看结果」（新增词条×6 表，1505 条/表）。无窗口渲染 `agent-states.png` 确认 Idle/Working/Done 三态 | 渲染已验证；实机真实任务触发未验证；本机类为 CPU 推断 |
+| 构建/测试/打包 | `dotnet build -c Release` 0 警告 0 错误；`dotnet test` 475/475；安装包 60,641,501 字节，sha256 `4f4f2dd88ff1e0070a7bf5baa7ea606e8005b77fd547dad63465607d7dc27e19`；zip sha256 `7bcd363c6b424646bd15e171d4a8d10f91ad4c256846dcb891c391694d3157d1` | 已验证 |
+| 安装/运行 | 15:28 静默覆盖安装退出码 0；安装目录 TideIsle.dll 与发布一致（sha16 `4CA7BE9E2F282CBB`）；新进程 PID 15936（15:28:15 启动，Responding=True）；新日志 5 行无异常（含歌词查询信息行）；屏幕截图顶部胶囊为简洁黑色胶囊 + 大肥鱼，正常。本轮安装重启是用户前一轮「安装上」后的延续更新，未再做鼠标/键盘模拟 | 已验证（进程/日志/截图）；新界面细节未点选 |

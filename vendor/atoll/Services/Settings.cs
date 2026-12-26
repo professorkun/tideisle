@@ -93,9 +93,9 @@ public sealed class Settings
         IslandPhoto = false;
         GlassOpacity = 1;
         LiquidWaves = false;
-        // The customisation pages were removed, but the character stays selectable (Settings → Characters).
-        // Fresh/legacy defaults switch to the new chubby blue whale "大肥鱼"; an explicit other choice is kept.
-        if (string.IsNullOrEmpty(Character) || Character is "none" or "eyes") Character = "dafeiyu";
+        // The character stays selectable (Settings → Characters); only eyes, robot, 大肥鱼 and Claude Code are kept.
+        // Any removed/unknown character falls back to the chubby blue whale "大肥鱼".
+        if (Character is not ("eyes" or "robot" or "dafeiyu" or "clawd")) Character = "dafeiyu";
         Reactive = false;
         MusicWaves = false;
         ClaudeGlow = false;

@@ -18,6 +18,8 @@ public sealed partial class CharacterView
     private static readonly Brush WhaleBelly = Rgb(0xD6, 0xE8, 0xFF), WhaleFin = Rgb(0x44, 0x74, 0xEE), WhaleSpout = Rgb(0x8C, 0xD8, 0xFF);
     private static readonly Brush WhaleBlush = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0x9F, 0xB5)));
     private static readonly Pen WhaleSmile = FrozenPen(Ink, 0.8);
+    private static readonly Brush AgentBlue = Rgb(0x5A, 0xC8, 0xFA), AgentGold = Rgb(0xFF, 0xD2, 0x4A);
+    private static readonly Pen AgentSpinnerPen = FrozenPen(AgentBlue, 1.4);
     private static readonly Pen InkThin = FrozenPen(Ink, 0.7), InkLine = FrozenPen(Ink, 1.1);
 
     private static Pen FrozenPen(Brush b, double t)
@@ -619,5 +621,56 @@ public sealed partial class CharacterView
                 dc.DrawEllipse(WhaleSpout, null, new Point(sx, sy), radius, radius * 0.85);
             }
         }
+    }
+
+    /// <summary>Agent working: a small rotating arc in the top-right corner, on top of any chosen character.</summary>
+    private void DrawAgentWorking(DrawingContext dc, double w, double h, double cx, double y)
+    {
+        double sx = w - 4.8, sy = 3.6, r = 2.6;
+        double start = (_t * 260.0) % 360.0;
+        Point P(double deg) => new(sx + r * Math.Cos(deg * Math.PI / 180.0), sy + r * Math.Sin(deg * Math.PI / 180.0));
+        var arc = new StreamGeometry();
+        using (var c = arc.Open())
+        {
+            c.BeginFigure(P(start), false, false);
+            c.ArcTo(P(start + 245), new Size(r, r), 0, true, SweepDirection.Clockwise, true, true);
+        }
+        dc.PushOpacity(0.95);
+        dc.DrawGeometry(null, AgentSpinnerPen, arc);
+        dc.DrawEllipse(AgentBlue, null, P((start + 245) % 360), 1.25, 1.25);
+        dc.Pop();
+    }
+
+    /// <summary>Agent done: twinkling golden sparkles around the character (shown for a few seconds after a task).</summary>
+    private void DrawAgentDone(DrawingContext dc, double w, double h, double cx, double y)
+    {
+        (double X, double Y, double R, double Phase)[] stars =
+        [
+            (3.8, 4.4, 2.7, 0.0), (w - 3.8, 5.0, 2.4, 0.35), (4.2, h - 5.0, 2.2, 0.65), (w - 4.0, h - 5.4, 2.5, 0.9),
+        ];
+        foreach (var (x, yy, r, ph) in stars)
+        {
+            double twinkle = 0.55 + 0.45 * Math.Abs(Math.Sin((_t * 2.4 + ph) * Math.PI));
+            dc.PushOpacity(twinkle);
+            DrawSparkle(dc, AgentGold, x, yy, r * twinkle);
+            dc.Pop();
+        }
+    }
+
+    private static void DrawSparkle(DrawingContext dc, Brush brush, double x, double y, double r)
+    {
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            c.BeginFigure(new Point(x, y - r), true, true);
+            c.LineTo(new Point(x + r * 0.28, y - r * 0.28), true, true);
+            c.LineTo(new Point(x + r, y), true, true);
+            c.LineTo(new Point(x + r * 0.28, y + r * 0.28), true, true);
+            c.LineTo(new Point(x, y + r), true, true);
+            c.LineTo(new Point(x - r * 0.28, y + r * 0.28), true, true);
+            c.LineTo(new Point(x - r, y), true, true);
+            c.LineTo(new Point(x - r * 0.28, y - r * 0.28), true, true);
+        }
+        dc.DrawGeometry(brush, null, g);
     }
 }

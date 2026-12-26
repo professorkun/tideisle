@@ -38,6 +38,13 @@
 - `MainWindow.Agents.cs`：新增 DSH（进程 `DeepSeek Harness`）、WorkBuddy（`WorkBuddy`）、豆包工作（`DoubaoWork`）本机监测：进程数、单核 CPU%、运行时长、主窗口标题；状态 未运行/运行中/活跃；不读日志/会话内容。原 Claude Code、Codex、Antigravity 钩子状态保留。
 - `Views/CharacterView.cs` 的 `All` 增 `("dafeiyu", "大肥鱼")`；`Views/CharacterView.More.cs` 增原创 Q 版蓝鲸 `DrawDafeiyu`（蓝渐变圆胖身体、白肚皮、双尾鳍摆动、胸鳍、大眼、腮红、微笑、动态水柱、睡觉/音乐动画）。`Settings.EnforceCleanLook()` 对空/`none`/`eyes` 默认切到 `dafeiyu`，其他已选角色保留。
 
+## 第五轮：音乐页精简、四角色与智能体工作/完成动画（2026-12-26 15:17，见 ADR-0008）
+
+- 音乐页：`MainWindow.xaml` 把源选择 chips（网易云/QQ/我的文件）、搜索框、歌单/视图/停止按钮、结果区与内嵌 WebView 音乐页整块包进 `Visibility="Collapsed"`；只保留正在播放卡片 + 歌词。爱心/本地收藏入口移除：`LikeButton`、`LikedToggle`、`LikedPanel` 均折叠，`MusicExtras.RefreshMusicExtras` 强制 `LikeButton.Visibility=Collapsed`（SMTC 无法写收藏，不伪造同步）。
+- 角色：`CharacterView.All` 只留 `eyes`、`robot`、`dafeiyu`、`clawd`（Claude Code）；`EnforceCleanLook` 仅保留这四项，其余回退 `dafeiyu`。
+- 新增 `CharacterView.AgentWorking/AgentDone`：工作中右上角旋转蓝色圆弧+身体轻快浮动（`DrawAgentWorking`）；完成时四角金色闪烁星星 + `Cheer()` + `Emote(Laugh)`（`DrawAgentDone`）。
+- `MainWindow.Agents.cs`：`TickAgentMonitor` 每秒采样进程并刷新角色状态；钩子 Stop 通知触发角色庆祝（原 Stop 提示条保留）；DSH/WorkBuddy/豆包工作从活跃回落到空闲时弹出「X · 任务完成 / 请查看结果」提示条并庆祝。新增 2 条词条×6 语言表（1505 条/表）。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

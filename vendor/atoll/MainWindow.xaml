@@ -455,7 +455,7 @@
                       <Button Style="{StaticResource IconButton}" Content="&#xE893;" Click="Next_Click"/>
                     </StackPanel>
                     <Button x:Name="LikeButton" Style="{StaticResource IconButton}" Content="&#xEB51;" HorizontalAlignment="Right"
-                            ToolTip="В избранное" Click="Like_Click"/>
+                            ToolTip="В избранное" Click="Like_Click" Visibility="Collapsed"/>
                   </Grid>
 
                   <Grid Margin="0,12,0,0">
@@ -494,7 +494,7 @@
                     </ScrollViewer>
                   </DockPanel>
                   <Button x:Name="LikedToggle" Style="{StaticResource IconButton}" Content="&#xE728;" FontSize="12" Width="26" Height="26"
-                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-6,0" ToolTip="Избранное" Click="LikedToggle_Click"/>
+                          HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-6,0" ToolTip="Избранное" Click="LikedToggle_Click" Visibility="Collapsed"/>
                   <StackPanel x:Name="LyricsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center">
                     <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" FontSize="20"
                                Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center"/>
@@ -521,7 +521,8 @@
                 </DockPanel>
               </Border>
 
-              <!-- music played by TideIsle itself: where from, the search, what was found -->
+              <StackPanel Visibility="Collapsed">
+              <!-- removed: built-in web music sources, search and playlists -->
               <Border Background="{DynamicResource TileBg}" CornerRadius="15" Padding="3" Margin="0,10,0,0">
                 <WrapPanel x:Name="MusicChips" HorizontalAlignment="Center"/>
               </Border>
@@ -551,6 +552,7 @@
                   <TextBlock x:Name="MusicWebNote" Text="Открываю…" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
               </Border>
+              </StackPanel>
             </StackPanel>
 
             <!-- ======== WEATHER ======== -->

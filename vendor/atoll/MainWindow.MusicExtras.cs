@@ -64,11 +64,9 @@ public partial class MainWindow
             _ => L.T("Повтор выключен"),
         };
 
-        LikeButton.Visibility = hasTrack ? Visibility.Visible : Visibility.Hidden;
-        bool liked = hasTrack && _settings.LikedTracks.Contains(LikeKey(m!));
-        LikeButton.Content = liked ? "" : "";
-        LikeButton.Foreground = liked ? new SolidColorBrush(Color.FromRgb(0xFF, 0x5C, 0x8A)) : (Brush)FindResource("Fg");
-        LikeButton.ToolTip = liked ? L.T("Убрать из избранного") : L.T("В избранное");
+        // TideIsle: the heart/favourites feature was removed — it never synced to the music app (the button and
+        // the liked list stay collapsed in XAML; see ADR-0008).
+        LikeButton.Visibility = Visibility.Collapsed;
     }
 
     private static string LikeKey(MediaSnapshot m) => m.Artist.Length > 0 ? $"{m.Artist} — {m.Title}" : m.Title;
