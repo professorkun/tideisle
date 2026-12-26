@@ -442,7 +442,12 @@ public sealed class MediaService
         AskedAt = Environment.TickCount64;
         try
         {
-            if (_session != null) { if (!await _session.TryTogglePlayPauseAsync()) Refused("play/pause", 0xB3); }
+            if (_session is { } s)
+            {
+                bool wasPlaying = PlayingNow(s);
+                if (!await s.TryTogglePlayPauseAsync()) Refused("play/pause", 0xB3);
+                else if (IsNetEase(_appId)) await ConfirmOrFallback("play/pause", 0xB3, s, () => Task.FromResult(PlayingNow(s) != wasPlaying));
+            }
             else if (_legacy != null) LegacyPlayers.PlayPause(_legacy);
         }
         catch (Exception ex) { Log.Write("media: play/pause: " + ex.GetType().Name + ": " + ex.Message); Refused("play/pause", 0xB3); }
@@ -453,7 +458,12 @@ public sealed class MediaService
     {
         try
         {
-            if (_session != null) { if (!await _session.TrySkipNextAsync()) Refused("next", 0xB0); }
+            if (_session is { } s)
+            {
+                var before = IsNetEase(_appId) ? await TrackKey(s) : null;
+                if (!await s.TrySkipNextAsync()) Refused("next", 0xB0);
+                else if (before != null) await ConfirmOrFallback("next", 0xB0, s, async () => await TrackKey(s) is { } now && now != before);
+            }
             else if (_legacy != null) LegacyPlayers.Next(_legacy);
         }
         catch (Exception ex) { Log.Write("media: next: " + ex.GetType().Name + ": " + ex.Message); Refused("next", 0xB0); }
@@ -464,11 +474,48 @@ public sealed class MediaService
     {
         try
         {
-            if (_session != null) { if (!await _session.TrySkipPreviousAsync()) Refused("previous", 0xB1); }
+            if (_session is { } s)
+            {
+                var before = IsNetEase(_appId) ? await TrackKey(s) : null;
+                if (!await s.TrySkipPreviousAsync()) Refused("previous", 0xB1);
+                else if (before != null) await ConfirmOrFallback("previous", 0xB1, s, async () => await TrackKey(s) is { } now && now != before);
+            }
             else if (_legacy != null) LegacyPlayers.Previous(_legacy);
         }
         catch (Exception ex) { Log.Write("media: previous: " + ex.GetType().Name + ": " + ex.Message); Refused("previous", 0xB1); }
         SoonRefresh();
+    }
+
+    // TideIsle v0.1.0 T-2.12 (verified on NetEase Cloud Music): its SMTC Try*Async returns true but does nothing.
+    // For that player only, watch for an observable change for 0.6 s and fall back to the system media key.
+    private static bool IsNetEase(string appId) =>
+        appId.Contains("cloudmusic", StringComparison.OrdinalIgnoreCase) || appId.Contains("netease", StringComparison.OrdinalIgnoreCase);
+
+    private static bool PlayingNow(GlobalSystemMediaTransportControlsSession s)
+    {
+        try { return s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
+        catch { return false; }
+    }
+
+    private static async Task<string?> TrackKey(GlobalSystemMediaTransportControlsSession s)
+    {
+        try
+        {
+            var p = await s.TryGetMediaPropertiesAsync();
+            return p == null ? null : (p.Title ?? "") + "\n" + (p.Artist ?? "");
+        }
+        catch { return null; }
+    }
+
+    private async Task ConfirmOrFallback(string what, byte mediaKey, GlobalSystemMediaTransportControlsSession s, Func<Task<bool>> changed)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            await Task.Delay(100);
+            try { if (await changed()) return; } catch { /* player may still be switching */ }
+        }
+        Log.Write($"media: {what}: {PrettyAppName(_appId)} accepted SMTC but nothing changed, sent as a media key");
+        if (!Settings.ReadOnly) Native.PressKey(mediaKey);
     }
 
     /// <summary>

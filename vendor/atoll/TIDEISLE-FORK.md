@@ -16,6 +16,13 @@
 5. **安装器**：`installer/DynamicIsland.iss` 的产品名、AppId、默认安装目录、快捷方式、启动/卸载命令改为 TideIsle；默认装到 `%LOCALAPPDATA%\Programs\TideIsle-Atoll`，与旧版 v0.1.0 的 `Programs\TideIsle` 分开，不覆盖旧版。MSIX 清单只改到能对应新 exe 名，未重签证书、未做商店发布验证。
 6. **打包附带许可证**：`LICENSE` 与本说明随编译/发布产物一起复制。
 
+## 第二轮：多项目取长补短（2026-12-26，见 ADR-0005）
+
+- **通知读取（BrimDeck，Apache-2.0）**：新增 `Services/ToastDatabaseReader.cs`（由其 `WindowsToastStore.cs` 的 SQL、`DesktopSources.cs` 的只读 winsqlite3 访问、`WindowsToastPicture.cs` 的 Toast XML 文本提取改写为 TideIsle 所需的最小版），`Services/NotificationMirror.cs` 改为优先读 `wpndatabase.db`，读不到时才回退 `UserNotificationListener`；解决无 MSIX 包标识时 WinRT 枚举报 `0x80070490` 的问题。新增 `tests/DynamicIsland.Tests/ToastDatabaseTests.cs`。
+- **内存做法（BrimDeck，Apache-2.0）**：`DynamicIsland.csproj` 采纳其 `ConcurrentGarbageCollection=false`、`System.GC.ConserveMemory=9`、`System.GC.Gen0MaxBudget=1048576`、`System.Threading.ThreadPool.UnfairSemaphoreSpinLimit=0`。
+- **媒体键回退（回植旧版 TideIsle v0.1.0 已实机验证的做法）**：`Services/MediaService.cs` 对网易云（`cloudmusic`/`netease`）在 SMTC 返回 true 后再观察 0.6 秒，播放状态/曲目未变则发送系统媒体键；其他播放器保持上游行为不变。
+- BrimDeck 许可证原文在仓库 `vendor/third_party/BrimDeck-LICENSE.txt`。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

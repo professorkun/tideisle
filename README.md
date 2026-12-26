@@ -7,6 +7,7 @@ Windows 10/11 桌面灵动岛：屏幕顶部常驻悬浮胶囊，收起时是细
 产品底座已按用户指示换成成熟的 MIT 开源项目 **Atoll 2.5.0**（`Fuwni/dynamic-island-windows`，2026-12-13 发布）：
 
 - **新底座**：`vendor/atoll/` 是 Atoll v2.5.0 源码快照（commit `18b478bef3c626387cb522b93b7e04c92d426237`），只做了产品改名、链接/更新源改指本仓库、安装器与可执行文件名适配，详见 [vendor/atoll/TIDEISLE-FORK.md](vendor/atoll/TIDEISLE-FORK.md) 与 [ADR-0004](docs/决策/ADR-0004-复用Atoll-2.5.0-作为底座.md)。
+- **第二轮取长补短**：在 Atoll 底座上只改三处——按 BrimDeck（Apache-2.0）的做法新增通知数据库读取回退（无 MSIX 包标识也能读 `wpndatabase.db` 里的 toast）、采纳其 GC/线程池内存配置；把旧版 v0.1.0 已实机验证的「网易云 SMTC 返回成功却无效果时回退系统媒体键」做法回植到 `MediaService`。详见 [ADR-0005](docs/决策/ADR-0005-多项目取长补短.md)。单测 476/476 通过；新装包 60,633,300 字节。
 - **旧版 v0.1.0**：`src/`、`tests/`、`TideIsle.sln` 保持原样未动，仍可构建；已知问题见 [docs/已知问题.md](docs/已知问题.md)。新旧两条代码线并存，默认交付以新底座为准。
 - **本机已装**：`%LOCALAPPDATA%\Programs\TideIsle-Atoll\TideIsle.exe`（安装时用空任务集，未勾选开机自启，未覆盖旧版 v0.1.0）。
 - **构建产物**：`artifacts/tideisle-atoll-2.5.0/`（安装包、绿色版目录、zip、SHA256SUMS；该目录被 `.gitignore` 排除，只在本地）。

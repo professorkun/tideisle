@@ -53,3 +53,19 @@
 ## 5. 原始截图位置（未入库）
 
 `F:\001\灵动岛\.research\tideisle-run1.png`、`tideisle-hover.png`、`tideisle-settings.png`（点击后已收起）；入库只保留裁剪后的两张证据图（透明玻璃边缘外的人机对话内容已裁掉）。
+
+## 6. 第二轮：多项目取长补短（2026-12-26，ADR-0005）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 改动 | 新增 `Services/ToastDatabaseReader.cs`、`tests/DynamicIsland.Tests/ToastDatabaseTests.cs`；改 `Services/NotificationMirror.cs`（数据库优先、原 WinRT 路径保留为回退）、`Services/MediaService.cs`（仅网易云的 SMTC 无效果 0.6s 观察后回退媒体键）、`DynamicIsland.csproj`（BrimDeck 的 GC/线程池运行配置） | 已落盘 |
+| 构建 | `dotnet build DynamicIsland.csproj -c Release`：0 警告 0 错误 | 已验证 |
+| 单测 | `dotnet test tests/DynamicIsland.Tests -c Release`：通过 476，失败 0，跳过 0（原 471 + 新增 5） | 已验证 |
+| 发布/安装 | self-contained 发布后重打安装包 `TideIsle-2.5.0-setup.exe` 60,633,300 字节（sha256 `8f0931aedd4924f72e56cabdbf1423a247e99543516ec07eba0f6cdf913ad352`）；静默安装退出码 0，安装目录 `TideIsle.dll` 与发布目录哈希一致；`TideIsle-2.5.0-win-x64.zip` sha256 `474a56a3c58ff66553ef2884300d60225f24670ecc374f1021d9efcee6ca47b4` | 已验证 |
+| 运行 | 安装版 `TideIsle.exe` 常驻；日志出现 `glass (magnifier): window 320x128`、`notification source: Windows notification database`；无异常行 | 已验证（进程与日志） |
+| 通知端到端 | 本机 `PushNotifications\ToastEnabled=0`、`Notifications\Settings\NOC_GLOBAL_SETTING_TOASTS_ENABLED=0`（系统通知本来就是关的）。临时把两者置 1 并用 Windows PowerShell 以 Notepad/Explorer AUMID 发测试 toast，`wpndatabase.db` 未出现 `Type='toast'` 行；已恢复两者为 0 | **未验证**：只证明读取路径被选中、解析器单测通过，没有真实 toast 从数据库走到岛上 |
+| 网易云媒体键回退 | 代码编译通过；未在本轮启动网易云实测播放/暂停/切歌 | **未验证**（依据旧版 v0.1.0 2026-12-05 实机记录与本次代码迁移） |
+| 内存 | 采纳 GC 配置后可见态单次启动采样（约 16s，玻璃开启）：工作集 471.1MB / 私有 134.7MB，对照采纳前首次启动（约 14s）510.6MB / 217.5MB；之后在「前台为全屏视频、岛自动隐藏」状态下另测到 225–230MB / 约 132–135MB，**不可与可见态直接对比**。不是严格基准 | 方向性观察，仍远高于旧版 129.22MB |
+| 副产物清理 | 强杀进程曾留下 `%LOCALAPPDATA%\DynamicIsland\magnifier.disabled`，已删除并正常重启，玻璃重新启用 | 已处理 |
+
+> 注意：为排查通知采集，本轮临时切换过系统通知开关并发送过测试 toast；注册表两项已还原为 0，未验证测试 toast 是否在通知中心留下条目（`wpndatabase.db` 未见 toast 行）。

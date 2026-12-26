@@ -10,6 +10,13 @@
 
 MIT 许可证原文保存在 `vendor/atoll/LICENSE`，并随编译/发布产物与安装包一并分发。仓库原有代码仍按根目录 Apache-2.0 授权；`vendor/atoll/` 的原始部分保留 MIT 版权与许可声明，改动部分按仓库 Apache-2.0 授权。
 
+### 2026-12-26 多项目复用（代码片段）
+
+| 来源项目 | 许可证 | 复用的部分 | 落点 |
+| --- | --- | --- | --- |
+| [MoFeng2223/BrimDeck](https://github.com/MoFeng2223/BrimDeck) | Apache-2.0（原文 `vendor/third_party/BrimDeck-LICENSE.txt`） | 通知数据库读取做法：`WindowsToastStore.cs` 的 SQL 与行映射、`DesktopSources.cs` 的只读 winsqlite3 调用、`WindowsToastPicture.cs` 的 Toast XML 文本提取（裁剪适配）；csproj 中的 GC/线程池运行配置 | `vendor/atoll/Services/ToastDatabaseReader.cs`（文件头注明来源与改动）、`Services/NotificationMirror.cs`、`vendor/atoll/DynamicIsland.csproj`、`tests/DynamicIsland.Tests/ToastDatabaseTests.cs` |
+| 旧版本项目潮汐岛 v0.1.0（自有代码，非第三方） | Apache-2.0 | 网易云 SMTC「返回 true 却无效果」时观察 0.6 秒再回退系统媒体键 | `vendor/atoll/Services/MediaService.cs` |
+
 Atoll 自身的 NuGet 依赖（TraceEvent、WebView2、NAudio、ScreenRecorderLib、ZXing.Net 等）由其 csproj 声明，本次未逐个复核传递依赖的许可证，也未单独随包附带它们的许可全文——属于待补的合规项。
 
 ## 二、运行时依赖

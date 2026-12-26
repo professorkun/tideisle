@@ -24,6 +24,8 @@
     <Description>TideIsle (潮汐岛), based on Atoll 2.5.0 (MIT): a desktop island for Windows with media controls, system readings and notifications.</Description>
     <Copyright>Copyright (c) 2026 mykolaichechelnytskyi (Atoll, MIT License); TideIsle modifications 2026</Copyright>
     <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+    <!-- Memory practices adapted from BrimDeck (Apache-2.0, see docs/决策/ADR-0005): keep the managed heap compact while idle. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
 
     <!-- ScreenRecorderLib is native x64; keep the output path without a platform folder. -->
     <Platforms>x64</Platforms>
@@ -34,6 +36,12 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DynamicIsland.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="1048576" />
+    <RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit" Value="0" />
   </ItemGroup>
 
   <ItemGroup>

@@ -18,6 +18,7 @@ public sealed class NotificationMirror
 
     private readonly HashSet<uint> _seen = [];
     private bool _primed;
+    private bool _dbWorks;
     private UserNotificationListener? _listener;
     private int _busy;
     private string _lastProblem = "";
@@ -44,6 +45,16 @@ public sealed class NotificationMirror
 
     public async Task<bool> InitAsync()
     {
+        // Unpackaged builds cannot enumerate UserNotificationListener (0x80070490). Prefer the
+        // notification database, which needs no package identity (adapted from BrimDeck); keep the
+        // listener only as a fallback when the database is unreadable.
+        if (ToastDatabaseReader.TryRead() is not null)
+        {
+            _dbWorks = true;
+            Available = true;
+            Log.Write("notification source: Windows notification database");
+            return true;
+        }
         try
         {
             _listener = UserNotificationListener.Current;
@@ -89,7 +100,7 @@ public sealed class NotificationMirror
     public async Task<List<Message>> PollAsync(bool allApps)
     {
         if (Interlocked.Exchange(ref _busy, 1) == 1) return [];
-        try { return await ReadNewAsync(allApps); }
+        try { return _dbWorks ? ReadNewFromDatabase(allApps) : await ReadNewAsync(allApps); }
         finally { Volatile.Write(ref _busy, 0); }
     }
 
@@ -98,6 +109,31 @@ public sealed class NotificationMirror
     {
         if (what != _lastProblem) Log.Write("notification listener: " + what);
         _lastProblem = what;
+    }
+
+    /// <summary>New toasts since the last call, read from Windows' notification database (no package identity needed).</summary>
+    private List<Message> ReadNewFromDatabase(bool allApps)
+    {
+        var result = new List<Message>();
+        var rows = ToastDatabaseReader.TryRead();
+        if (rows is null) return result;
+        foreach (var n in rows)
+        {
+            if (!_seen.Add(n.Id) || !_primed) continue;
+            try
+            {
+                var app = ToastDatabaseReader.AppName(n.AppId);
+                if (app.Contains("Dynamic Island", StringComparison.OrdinalIgnoreCase) || app.Contains("Atoll", StringComparison.OrdinalIgnoreCase) || app.Contains("TideIsle", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
+                var texts = ToastDatabaseReader.ExtractTexts(n.Payload, n.Data);
+                if (texts is not { Count: > 0 }) continue;
+                result.Add(new Message(app, texts[0], string.Join(" · ", texts.Skip(1)), null));
+            }
+            catch (Exception e) { Problem("a notification: " + e.GetType().Name + ": " + e.Message); }
+        }
+        _primed = true;
+        if (_seen.Count > 500) _seen.IntersectWith(rows.Select(n => n.Id));
+        return result;
     }
 
     private async Task<List<Message>> ReadNewAsync(bool allApps)
