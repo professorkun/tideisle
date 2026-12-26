@@ -1,29 +1,46 @@
 # 潮汐岛 · TideIsle
 
-Windows 10/11 桌面灵动岛。常驻屏幕顶部的一枚胶囊，平时安静，需要时展开成媒体控制、系统状态与通知面板。
+Windows 10/11 桌面灵动岛：屏幕顶部常驻悬浮胶囊，收起时是细条，展开后提供媒体控制、系统状态、通知聚合等能力。
 
-- 项目定位、功能范围、技术选型、里程碑：见 [docs/项目初始计划.md](docs/项目初始计划.md)
-- 参考项目与许可证合规：见 [docs/参考项目调研.md](docs/参考项目调研.md)
-- 进度记录规范：见 [docs/进度记录规范.md](docs/进度记录规范.md)
-- M0 与 M1 怎么并行推进：见 [docs/M0-M1并行执行方案.md](docs/M0-M1并行执行方案.md)
-- 到 MVP（v0.1.0）的任务与验收：见 [docs/MVP执行计划.md](docs/MVP执行计划.md)
+## 当前状态（2026-12-26）
 
-## 当前状态
+产品底座已按用户指示换成成熟的 MIT 开源项目 **Atoll 2.5.0**（`Fuwni/dynamic-island-windows`，2026-12-13 发布）：
 
-**v0.1.0（MVP）已完成**：M0 立项、M1 地基、M2 MVP 功能、M3 发布准备全部落地。
-媒体控制、系统状态、通知聚合、设置界面、全屏隐藏、托盘与自启可用。
-Release 自包含发布包在 `artifacts/publish-final/`；用户手册见 `docs/用户手册.md`，已知问题见 `docs/已知问题.md`，
-各任务验收证据见 `docs/证据/M2/` 与 `docs/证据/M3/`。
+- **新底座**：`vendor/atoll/` 是 Atoll v2.5.0 源码快照（commit `18b478bef3c626387cb522b93b7e04c92d426237`），只做了产品改名、链接/更新源改指本仓库、安装器与可执行文件名适配，详见 [vendor/atoll/TIDEISLE-FORK.md](vendor/atoll/TIDEISLE-FORK.md) 与 [ADR-0004](docs/决策/ADR-0004-复用Atoll-2.5.0-作为底座.md)。
+- **旧版 v0.1.0**：`src/`、`tests/`、`TideIsle.sln` 保持原样未动，仍可构建；已知问题见 [docs/已知问题.md](docs/已知问题.md)。新旧两条代码线并存，默认交付以新底座为准。
+- **本机已装**：`%LOCALAPPDATA%\Programs\TideIsle-Atoll\TideIsle.exe`（安装时用空任务集，未勾选开机自启，未覆盖旧版 v0.1.0）。
+- **构建产物**：`artifacts/tideisle-atoll-2.5.0/`（安装包、绿色版目录、zip、SHA256SUMS；该目录被 `.gitignore` 排除，只在本地）。
 
-## 规则速览
+## 运行与安装
 
-- 每完成一个任务，必须向知识库写入一条进度记录（任务名 / 完成内容 / 产出位置 / 遗留问题 / 下一步 / 日期）。
-- 第三方开源代码不复制进本仓库，只记录仓库地址与许可证；确需引入时在提交信息与 `docs/参考项目调研.md` 里注明来源与许可证。
-- 提交前逐项 `git status --porcelain` 确认，禁止 `git add -A`。
+| 方式 | 做法 |
+| --- | --- |
+| 安装包（推荐） | 双击 `artifacts/tideisle-atoll-2.5.0/TideIsle-2.5.0-setup.exe`，按用户级安装到 `%LOCALAPPDATA%\Programs\TideIsle-Atoll`，开始菜单出现「潮汐岛 TideIsle」 |
+| 绿色版 | 解压 `artifacts/tideisle-atoll-2.5.0/TideIsle-2.5.0-win-x64.zip`，运行其中的 `TideIsle.exe` |
+| 从源码跑 | 见下方「构建」 |
+
+需要 Windows 10 2004+ / Windows 11 x64；本机只在 Windows 11 上验证。聊天/音乐等 WebView2 页面需要系统有 WebView2 Runtime，录屏需要 VC++ 2015–2022 x64 运行库（上游要求，未逐一复测）。首次运行会自动落到中文界面（跟随系统语言，也可在设置里改）。
+
+构建（需要 .NET 10 SDK；本机装在 `C:\Users\MI\AppData\Local\Microsoft\dotnet`，不在 PATH）：
+
+```powershell
+$env:Path = "C:\Users\MI\AppData\Local\Microsoft\dotnet;" + $env:Path
+cd vendor\atoll
+dotnet build DynamicIsland.csproj -c Release
+dotnet test tests\DynamicIsland.Tests\DynamicIsland.Tests.csproj -c Release
+dotnet publish DynamicIsland.csproj -c Release -r win-x64 --self-contained true -o publish\DynamicIsland
+& "C:\Users\MI\AppData\Local\Programs\Inno Setup 6\ISCC.exe" /DAppVer=2.5.0 installer\DynamicIsland.iss
+```
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE) 授权，许可证全文见仓库根目录的 `LICENSE`，署名信息见 `NOTICE`。
+- 本仓库原有代码与文档：Apache-2.0，见 [LICENSE](LICENSE)、[NOTICE](NOTICE)。
+- `vendor/atoll/`：Atoll 的 MIT 许可证，见 [vendor/atoll/LICENSE](vendor/atoll/LICENSE)；发布产物随包附带该许可证与改制说明。
+- 第三方组件登记：[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
-- 许可证选择理由与代价（含分发二进制必须附 LICENSE 副本这条硬义务）：见 [ADR-0001 仓库许可证](docs/决策/ADR-0001-仓库许可证.md)
-- 第三方组件与许可证登记：见 `THIRD-PARTY-NOTICES.md`（M3 的 T-3.3 建立；截至 M1 未引入任何第三方代码）
+## 文档
+
+- 复用决策与候选核实：[docs/决策/ADR-0004-复用Atoll-2.5.0-作为底座.md](docs/决策/ADR-0004-复用Atoll-2.5.0-作为底座.md)
+- 改制清单与实机验证证据：[docs/证据/Atoll-2.5.0/README.md](docs/证据/Atoll-2.5.0/README.md)
+- 参考项目调研（2026-12-04 快照 + 2026-12-26 复核）：[docs/参考项目调研.md](docs/参考项目调研.md)
+- 旧版 v0.1.0 资料：[项目初始计划](docs/项目初始计划.md)、[MVP 执行计划](docs/MVP执行计划.md)、[用户手册](docs/用户手册.md)、[已知问题](docs/已知问题.md)
