@@ -122,6 +122,7 @@ public sealed class Settings
         AtelierTipShown = true;
         HiddenTabs.Remove("TabChat");
         HiddenTabs.Remove("TabWidgets");
+        HomeApps = false;   // the "+ add app" launcher row on Home was removed on request
     }
 
     // weather

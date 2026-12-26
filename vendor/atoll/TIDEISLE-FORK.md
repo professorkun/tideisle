@@ -49,6 +49,10 @@
 
 - `MainWindow.Agents.RefreshAgentPanel`：`AgentOrder.OrderBy(a => AgentPriority(a, AgentOf(a)))` 稳定排序；优先级 0 本机 `active`、1 本机 `running` 或钩子 `working`/`waiting`、2 钩子 `done`、3 钩子 `idle`（已装钩子）、4 未运行/未装钩子；同级保持原顺序。每秒 `TickAgentMonitor` 刷新即重排。
 
+## 第七轮：去掉主页「+ 添加应用」行（2026-12-26 15:46，见 ADR-0010）
+
+- `MainWindow.Actions.cs`：`HomeApps.Visibility` 恒为 `Collapsed`；`Settings.EnforceCleanLook()` 设 `HomeApps = false`；主页底部「点击 + 添加应用」整块不再显示，拖放相关逻辑随 `HomeApps.IsVisible` 自动失效。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

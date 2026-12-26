@@ -116,3 +116,12 @@
 | 打包 | 安装包 60,643,515 字节，sha256 `1b1152bf0c00d82abf65775bd0eb44e7968061fb5e0368be61d5ca45fab598d7`；zip sha256 `7a63d8116ad40918828c3f974acdd1233c10b5e5cad7b854ab59bd7541e99d0d`；发布/安装 DLL sha16 `CA1E0F567061052D` 一致 | 已验证 |
 | 安装/运行 | 15:40 静默覆盖安装退出码 0；新进程 PID 13920（15:40:05 启动，Responding=True）；新日志无 error/exception/unhandled（含媒体会话切换与歌词查询信息行） | 已验证（进程/日志） |
 | 界面顺序 | 未实机点击智能体页截图确认（不打扰用户看视频）；按状态每秒重排，DSH 活跃时应排首位 | **未验证（界面）** |
+
+## 11. 第七轮：移除主页「+ 添加应用」行（2026-12-26 15:46，ADR-0010）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 代码 | `MainWindow.Actions.cs`：`HomeApps.Visibility = Visibility.Collapsed` 恒定；`Settings.EnforceCleanLook()` 增加 `HomeApps = false` | 已改 |
+| 构建/测试 | `dotnet build -c Release` 0 警告 0 错误；`dotnet test` 475/475 通过 | 已验证 |
+| 打包/安装 | 安装包 60,642,912 字节，sha256 `eecd9618ec48ab3ce4f87ede4f09243fc93d212bf725dba8e00c2f18bc134dae`；zip sha256 `25470c1760a7e2b3e89511fcb83f06c230dd576e634019a6e5f39888ac62d79b`；15:48 静默覆盖安装退出码 0，安装 DLL 与发布一致（sha16 `F0AB6160C8C65B25`）；新进程 PID 18572（15:48:00 启动，Responding=True）；新日志 4 行均为常规启动信息，无异常；截图顶部胶囊显示大肥鱼/时间/天气正常 | 已验证（进程/日志/截图） |
+| 主页界面 | 未实机展开主页截图确认（未模拟鼠标键盘）；代码保证整行恒隐藏，请用户在主页确认 | **未验证（界面）** |

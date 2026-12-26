@@ -107,7 +107,8 @@ public partial class MainWindow
         HomeWeather.Visibility = _settings.HomeWeather ? Visibility.Visible : Visibility.Collapsed;
         HomeStrips.Visibility = _settings.HomeMusic || _settings.HomeWeather ? Visibility.Visible : Visibility.Collapsed;
         HomeStrips.Margin = new Thickness(4, actions ? 6 : 0, 4, 0);
-        HomeApps.Visibility = _settings.HomeApps ? Visibility.Visible : Visibility.Collapsed;
+        // TideIsle: the "+ 添加应用" launcher row on Home was removed on request.
+        HomeApps.Visibility = Visibility.Collapsed;
 
         // weather alone stretches over the whole row
         if (!_settings.HomeMusic)
