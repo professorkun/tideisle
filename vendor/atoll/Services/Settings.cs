@@ -81,13 +81,15 @@ public sealed class Settings
 
     /// <summary>
     /// TideIsle feature limits only. Appearance (themes, glass, snow/season, photo, colours, effects) was restored on
-    /// request (option B, ADR-0011), so this no longer overrides any look settings. Still kept: four characters only
-    /// (others fall back to 大肥鱼), no Home apps launcher, Agent/Widgets tabs fixed, no Atelier tip.
+    /// request (option B, ADR-0011), so this no longer overrides any look settings. Characters are the four defaults
+    /// plus user-added presets/custom images; no Home apps launcher, Agent/Widgets tabs fixed, no Atelier tip.
     /// </summary>
     public void ApplyFeatureLimits()
     {
-        // Only eyes, robot, 大肥鱼 and Claude Code are kept; any removed/unknown character falls back to 大肥鱼.
-        if (Character is not ("eyes" or "robot" or "dafeiyu" or "clawd")) Character = "dafeiyu";
+        // Four defaults plus characters explicitly added by the user; custom images live in the app data folder.
+        AddedCharacters ??= [];
+        AddedCharacters = AddedCharacters.Where(CharacterCatalog.IsExtraPreset).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (!CharacterCatalog.IsPreset(Character) && !CustomCharacters.Exists(Character)) Character = "dafeiyu";
         Outfits.Clear();
         OutfitOn = "";
         OutfitBefore = null;
@@ -124,6 +126,8 @@ public sealed class Settings
     public int LiquidStrength { get; set; } = 60;
     /// <summary>Which creature lives in the pill (see CharacterView.All).</summary>
     public string Character { get; set; } = "eyes";
+    /// <summary>Extra built-in characters the user added from the "+ Add character" dialog (ids from CharacterView.All).</summary>
+    public List<string> AddedCharacters { get; set; } = [];
     /// <summary>Edge reaches for the cursor, breathes with music, glows on events.</summary>
     public bool Reactive { get; set; } = true;
     /// <summary>The edge moves with the music (drips with the waves, a swell with live response); off = only touches move it.</summary>

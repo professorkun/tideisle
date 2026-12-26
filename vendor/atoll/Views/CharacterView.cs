@@ -19,11 +19,29 @@ public sealed partial class CharacterView : FrameworkElement
 {
     public static readonly (string Id, string Name)[] All =
     [
-        // TideIsle: trimmed to four characters on request — eyes, robot, 大肥鱼 and Claude Code (`clawd`).
-        ("eyes", L.T("Глазки")), ("robot", L.T("Робот")), ("dafeiyu", "大肥鱼"), ("clawd", "Claude Code"),
+        // TideIsle: the four default cards are always shown; the others come back through "+ Add character".
+        ("eyes", L.T("Глазки")), ("cat", L.T("Кот")), ("ghost", L.T("Призрак")), ("robot", L.T("Робот")),
+        ("dafeiyu", "大肥鱼"),
+        ("fish", L.T("Рыбка")), ("planet", L.T("Планета")), ("slime", L.T("Слайм")), ("pulse", L.T("Пульс")),
+        ("bunny", L.T("Зайчик")), ("owl", L.T("Сова")), ("dino", L.T("Дино")), ("star", L.T("Звёздочка")),
+        ("cloud", L.T("Облачко")), ("claude", "Claude"), ("clawd", "Claude Code"),
+        // 1.8
+        ("dog", L.T("Пёсик")), ("fox", L.T("Лиса")), ("panda", L.T("Панда")), ("bear", L.T("Мишка")),
+        ("frog", L.T("Лягушка")), ("penguin", L.T("Пингвин")), ("chick", L.T("Цыплёнок")), ("pig", L.T("Хрюша")),
+        ("koala", L.T("Коала")), ("mouse", L.T("Мышка")), ("bee", L.T("Пчёлка")), ("octopus", L.T("Осьминог")),
+        ("mushroom", L.T("Грибочек")), ("cactus", L.T("Кактус")), ("alien", L.T("Пришелец")), ("bat", L.T("Летучая мышь")),
+        ("moon", L.T("Луна")), ("sun", L.T("Солнышко")), ("flame", L.T("Огонёк")), ("drop", L.T("Капелька")),
+        ("heart", L.T("Сердечко")), ("pumpkin", L.T("Тыква")),
+        // the New Year
+        ("santa", L.T("Дед Мороз")), ("reindeer", L.T("Олень")), ("elf", L.T("Эльф")),
+        // nobody at all: the pill is just the clock (and the gap closes)
+        ("none", L.T("Без персонажа")),
     ];
 
     private string _kind = "eyes";
+    private IReadOnlyList<CustomCharacters.CustomFrame>? _customFrames;
+    private int _customIndex;
+    private double _customClock;
 
     /// <summary>Which character. "none" takes no room at all (unless it is a gallery card, see Placeholder).</summary>
     public string Kind
@@ -32,6 +50,9 @@ public sealed partial class CharacterView : FrameworkElement
         set
         {
             _kind = value;
+            _customFrames = CustomCharacters.IsCustom(value) ? CustomCharacters.ReadFrames(value) : null;
+            _customIndex = 0;
+            _customClock = 0;
             Width = value == "none" && !Placeholder ? 0 : 30;
             InvalidateVisual();
         }
@@ -118,6 +139,15 @@ public sealed partial class CharacterView : FrameworkElement
         _lookX += (LookX - _lookX) * Math.Min(1, dt * 12);
         _lookY += (LookY - _lookY) * Math.Min(1, dt * 12);
         _beat += (Beat - _beat) * Math.Min(1, dt * (Beat > _beat ? 30 : 6));
+        if (_customFrames is { Count: > 1 } custom)
+        {
+            _customClock += dt * 1000;
+            while (_customClock >= custom[_customIndex].DelayMs)
+            {
+                _customClock -= custom[_customIndex].DelayMs;
+                _customIndex = (_customIndex + 1) % custom.Count;
+            }
+        }
 
         // blinking
         if (_t > _nextBlink)
@@ -138,6 +168,7 @@ public sealed partial class CharacterView : FrameworkElement
         bool eyes = _kind != "pulse";
         bool lively = _emoteLeft > 0 || _happy > 0 || !_jump.IsSettled || Mood == CharacterMood.Music || _beat > 0.02
                       || AgentWorking || AgentDone
+                      || _customFrames is { Count: > 1 }
                       || eyes && (_blink > 0 || Math.Abs(_lookX - _drawnLookX) > 0.015 || Math.Abs(_lookY - _drawnLookY) > 0.015);
         double interval = lively ? 0 : Mood == CharacterMood.Sleep ? 1 / 8.0 : 1 / 15.0;
         if (_sinceDraw + 1e-6 < interval) return;
@@ -232,6 +263,7 @@ public sealed partial class CharacterView : FrameworkElement
     /// <summary>The character itself, without a hat, an emotion's extras or the sleep and think marks.</summary>
     private void DrawBody(DrawingContext dc, double w, double cx, double cy, double y, CharacterMood mood)
     {
+            if (DrawCustom(dc, w, cx, cy, y)) return;
             switch (Kind)
             {
                 case "cat": DrawCat(dc, cx, y, mood); break;
@@ -255,6 +287,19 @@ public sealed partial class CharacterView : FrameworkElement
                     Eye(dc, cx + 6.4, y - 0.5, 5.9, 6.5, mood, _fg, _dark);
                     break;
             }
+    }
+
+    /// <summary>A user-added picture/GIF, contained in the 30 × 22 character box; it still hops, bobs and gets overlays.</summary>
+    private bool DrawCustom(DrawingContext dc, double w, double cx, double cy, double y)
+    {
+        if (_customFrames is not { Count: > 0 } frames) return false;
+        var frame = frames[Math.Clamp(_customIndex, 0, frames.Count - 1)].Image;
+        if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0) return false;
+        double boxW = Math.Max(1, w - 2), boxH = Math.Max(1, ActualHeight - 2);
+        double scale = Math.Min(boxW / frame.PixelWidth, boxH / frame.PixelHeight);
+        double dw = frame.PixelWidth * scale, dh = frame.PixelHeight * scale;
+        dc.DrawImage(frame, new Rect(cx - dw / 2, y - dh / 2, dw, dh));
+        return true;
     }
 
     /// <summary>One eye: white with a pupil that follows the cursor; closed, happy (^) and sleepy variants.</summary>

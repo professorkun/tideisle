@@ -1503,5 +1503,15 @@
  "Не запущено": "Not running",
  "Процессов: {0}": "Processes: {0}",
  "Задача выполнена": "Task completed",
- "Проверьте результат": "Check the result"
+ "Проверьте результат": "Check the result",
+ "Добавить персонажа": "Add character",
+ "Выберите встроенного персонажа или добавьте свою картинку или GIF": "Choose a built-in character, or add your own image or GIF",
+ "Своя картинка или GIF…": "Custom image or GIF…",
+ "Убрать персонажа": "Remove character",
+ "Не удалось добавить персонажа": "Could not add character",
+ "Поддерживаются PNG, JPG, BMP, WebP и GIF (до 20 МБ и 300 кадров).": "PNG, JPG, BMP, WebP and GIF are supported (up to 20 MB and 300 frames).",
+ "Файл пуст или недоступен": "The file is empty or unavailable",
+ "Файл больше 20 МБ": "The file is larger than 20 MB",
+ "Картинка не открывается": "The image cannot be opened",
+ "Слишком много кадров в GIF (больше 300)": "Too many frames in the GIF (more than 300)"
 }
