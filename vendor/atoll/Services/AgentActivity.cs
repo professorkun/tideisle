@@ -3,9 +3,15 @@ using System.Runtime.InteropServices;
 
 namespace DynamicIsland.Services;
 
+internal static class AgentActivityRules
+{
+    /// <summary>Only hook-confirmed work drives the character; a locally sampled CPU/I/O state never does.</summary>
+    internal static bool DrivesCharacter(bool processMonitored, string state) => !processMonitored && state is "working" or "waiting";
+}
+
 /// <summary>
 /// Turns one-second CPU samples into a calm "a task is executing" signal. A single background tick is ignored;
-/// two seconds of real work start it, and a short decay keeps streaming/model waits from flapping the character.
+/// two seconds of real work start it, and a short decay keeps the list's active label from flapping.
 /// </summary>
 internal sealed class AgentWorkSignal
 {

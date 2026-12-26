@@ -188,14 +188,9 @@ public partial class MainWindow
                 p.Cpu = Math.Max(0, (cpu - p.LastCpuSeconds) / dt * 100.0);
                 p.IoKBps = sample.IoBytes >= p.LastIoBytes ? (sample.IoBytes - p.LastIoBytes) / dt / 1024.0 : 0;
                 if (p.Cpu >= AgentWorkSignal.BusyCpuPercent) p.Last = now;
-                bool wasWorking = p.Work.Working;
-                if (p.Work.Observe(p.Cpu, p.IoKBps, dt))
-                {
-                    if (p.Work.Working)
-                        Log.Write($"agent working: {agent} started (CPU {p.Cpu:0.0}%, I/O {p.IoKBps:0.0} KB/s, heat {p.Work.Heat:0.0})");
-                    else if (wasWorking)
-                        CelebrateAgentDone(agent, toast: true);
-                }
+                // CPU/I/O is shown as the panel's active/running label only: bursts are not proof of a task
+                // starting or finishing, so process-monitored apps never drive the character or completion.
+                p.Work.Observe(p.Cpu, p.IoKBps, dt);
                 p.State = p.Work.Working ? "active" : "running";
             }
         }
@@ -210,11 +205,14 @@ public partial class MainWindow
         p.LastIoBytes = sample.IoBytes;
     }
 
-    /// <summary>Every second: sample the local apps, drive the character's working/done state, refresh the page if visible.</summary>
+    /// <summary>
+    /// Every second: sample the local apps, drive the character from hook-confirmed work, refresh the page.
+    /// Process-monitored apps have no task events, so their CPU/I/O is shown in the list only.
+    /// </summary>
     private void TickAgentMonitor()
     {
         foreach (var (agent, names) in ProcessMonitored) SampleProcess(agent, AgentOf(agent), names);
-        bool working = _agentProgress.Any(kv => kv.Value.ProcessMonitored ? kv.Value.State == "active" : kv.Value.State is "working" or "waiting");
+        bool working = _agentProgress.Any(kv => AgentActivityRules.DrivesCharacter(kv.Value.ProcessMonitored, kv.Value.State));
         Character.AgentWorking = working;
         Character.AgentDone = DateTime.Now < _agentDoneUntil;
         if (_mode == Mode.Expanded && TabChat.IsChecked == true) RefreshAgentPanel();
@@ -237,7 +235,7 @@ public partial class MainWindow
         return p.State switch { "waiting" or "working" => 1, "done" => 2, "idle" when AgentHooksInstalled(agent) => 3, _ => 4 };
     }
 
-    /// <summary>A task finished: the character cheers and sparkles for 8 s; inferred local-app completions also show a toast.</summary>
+    /// <summary>A hook-confirmed task finished: the character cheers and sparkles for 8 s.</summary>
     private void CelebrateAgentDone(string agent, bool toast)
     {
         _agentDoneUntil = DateTime.Now.AddSeconds(8);

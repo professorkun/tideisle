@@ -6,6 +6,16 @@ namespace DynamicIsland.Tests;
 public class AgentWorkSignalTests
 {
     [Fact]
+    public void OnlyHookConfirmedWorkDrivesTheCharacter()
+    {
+        Assert.True(AgentActivityRules.DrivesCharacter(false, "working"));
+        Assert.True(AgentActivityRules.DrivesCharacter(false, "waiting"));
+        Assert.False(AgentActivityRules.DrivesCharacter(false, "done"));
+        foreach (string state in new[] { "off", "running", "active" })
+            Assert.False(AgentActivityRules.DrivesCharacter(true, state));
+    }
+
+    [Fact]
     public void ProcessTreeSamplingReadsTheRunningHarnessWhenPresent()
     {
         if (System.Diagnostics.Process.GetProcessesByName("DeepSeek Harness").Length == 0) return;
