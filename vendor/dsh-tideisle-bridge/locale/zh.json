@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "TideIsle 任务通知桥",
+    "description": "把 DSH 任务的开始与完成事件发给 TideIsle，让桌面灵动岛只在真实任务执行时显示思考，并在完成时弹出通知。"
+  }
+}

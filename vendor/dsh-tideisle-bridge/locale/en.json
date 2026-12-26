@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "TideIsle task bridge",
+    "description": "Reports DSH task start and completion to TideIsle so the desktop island can show accurate thinking and completion notifications."
+  }
+}

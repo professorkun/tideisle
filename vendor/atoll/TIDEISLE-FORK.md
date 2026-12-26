@@ -76,6 +76,12 @@
 - `Services/NotificationAppLauncher.cs`（新增）：运行中按 AppID/包族/显示名/产品描述匹配并唤回主窗口（恢复最小化、切前台）；未运行依次尝试直接 exe、打包应用激活、App Paths、开始菜单快捷方式。`MainWindow.Live.FocusApp` 改为委托它。
 - `Views/NotificationStack.cs`：折叠状态点击任意可见卡片也直接执行其打开动作并移除；悬停/显示全部仍负责展开。新增对应单测。
 
+## 第十二轮：DSH 真实任务事件桥与 QQ/微信通知（2026-12-26 23:00，见 ADR-0015）
+
+- 新增 `vendor/dsh-tideisle-bridge/`（index.js + cordis.patch.yml + package/locale/icon/README）：DSH Host 插件监听 `api-session/status` 等事件，过滤 subagent/side，聚合普通会话运行状态，通过既有本机 HTTP bridge/token 上报 working/Stop；不含密钥、不发送对话内容。通过 plugin_manager 应用到本机 desktop profile。
+- `Services/ClaudeBridge.cs`：`AgentForSource` 新增 `dsh => DSH`。`MainWindow.Agents.cs`：`AgentProgress.EventDriven` 让真实事件优先于进程采样；DSH 事件驱动角色思考、完成庆祝与提示；日志记录 `dsh event`。`MainWindow.Claude.cs`：DSH Stop 显示「DSH · 任务完成」，点击唤起 DeepSeek Harness；AgentLook 使用 DSH 的 ◆/蓝色。
+- `Services/NotificationMirror.cs`：`IsMessenger` 新增 QQ（精确 QQ/腾讯QQ/分词 qq，排除 QQ 音乐/浏览器）与微信（微信/WeChat/Weixin、路径/WeixinShare，排除企业微信），数据库与 listener 两条轮询都使用。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

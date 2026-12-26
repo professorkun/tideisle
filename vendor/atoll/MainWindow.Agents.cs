@@ -23,6 +23,7 @@ public partial class MainWindow
         public string Message = "";
         public int Pending;
         public bool ProcessMonitored;
+        public bool EventDriven;   // DSH's companion plugin reported real task events
         public int Processes;
         public double Cpu;
         public double LastCpuSeconds;
@@ -63,6 +64,11 @@ public partial class MainWindow
     {
         var p = AgentOf(agent);
         p.Last = DateTime.Now;
+        if (agent == "DSH")
+        {
+            p.EventDriven = true;
+            Log.Write("dsh event: " + evt);
+        }
         if (!string.IsNullOrWhiteSpace(project)) p.Project = project;
         if (evt == "PermissionRequest")
         {
@@ -110,6 +116,7 @@ public partial class MainWindow
     {
         var p = AgentOf(n.Agent);
         p.Last = DateTime.Now;
+        if (n.Agent == "DSH") p.EventDriven = true;
         if (!string.IsNullOrWhiteSpace(n.Project)) p.Project = n.Project;
         var text = (n.Message ?? "").Replace('\n', ' ').Trim();
         if (text.Length > 0) p.Message = text;
@@ -141,11 +148,10 @@ public partial class MainWindow
     };
 
     /// <summary>
-    /// DSH / WorkBuddy / Doubao Work do not expose hooks to TideIsle, so they are monitored locally:
-    /// the process tree's CPU and I/O between one-second samples and the main window title. Only sustained work
-    /// (including tools launched by the agent and its network/file traffic while a response streams) counts as
-    /// a running task; merely having the app open does not.
-    /// This never reads their conversation content or logs.
+    /// WorkBuddy / Doubao Work (and DSH until its companion plugin reports an event) are monitored locally:
+    /// the process tree's CPU and I/O between one-second samples and the main window title. This only feeds
+    /// the list's active/running label, never the character or a completion notice.
+    /// Once DSH's event plugin has spoken, its hook-confirmed state takes precedence over local sampling.
     /// </summary>
     private void SampleProcess(string agent, AgentProgress p, string[] names)
     {
@@ -160,6 +166,7 @@ public partial class MainWindow
         if (count == 0)
         {
             p.State = "off";
+            p.EventDriven = false;
             p.Work.Reset();
             p.Cpu = 0;
             p.IoKBps = 0;
@@ -172,8 +179,8 @@ public partial class MainWindow
             return;
         }
 
-        if (p.Since is null) p.Since = earliest ?? now;
-        if (title.Length > 0)
+        if (!p.EventDriven && p.Since is null) p.Since = earliest ?? now;
+        if (!p.EventDriven && title.Length > 0)
         {
             p.WindowTitle = title;
             p.Message = title.Length > 120 ? title[..120] + "…" : title;
@@ -183,22 +190,25 @@ public partial class MainWindow
             var dt = (now - p.LastCpuAt).TotalSeconds;
             if (dt > 0.1)
             {
-                // Percent of one logical core across the app and its helpers. A single tick is ignored by the
-                // signal; sustained work turns the thinking animation on and its decay turns it off once.
+                // Percent of one logical core across the app and its helpers, for the list's active/running label.
                 p.Cpu = Math.Max(0, (cpu - p.LastCpuSeconds) / dt * 100.0);
                 p.IoKBps = sample.IoBytes >= p.LastIoBytes ? (sample.IoBytes - p.LastIoBytes) / dt / 1024.0 : 0;
                 if (p.Cpu >= AgentWorkSignal.BusyCpuPercent) p.Last = now;
-                // CPU/I/O is shown as the panel's active/running label only: bursts are not proof of a task
-                // starting or finishing, so process-monitored apps never drive the character or completion.
-                p.Work.Observe(p.Cpu, p.IoKBps, dt);
-                p.State = p.Work.Working ? "active" : "running";
+                if (!p.EventDriven)
+                {
+                    p.Work.Observe(p.Cpu, p.IoKBps, dt);
+                    p.State = p.Work.Working ? "active" : "running";
+                }
             }
         }
         else
         {
             p.Cpu = 0;
-            p.State = "running";
-            p.Last ??= now;
+            if (!p.EventDriven)
+            {
+                p.State = "running";
+                p.Last ??= now;
+            }
         }
         p.LastCpuAt = now;
         p.LastCpuSeconds = cpu;
@@ -212,7 +222,7 @@ public partial class MainWindow
     private void TickAgentMonitor()
     {
         foreach (var (agent, names) in ProcessMonitored) SampleProcess(agent, AgentOf(agent), names);
-        bool working = _agentProgress.Any(kv => AgentActivityRules.DrivesCharacter(kv.Value.ProcessMonitored, kv.Value.State));
+        bool working = _agentProgress.Any(kv => AgentActivityRules.DrivesCharacter(kv.Value.ProcessMonitored, kv.Value.State, kv.Value.EventDriven));
         Character.AgentWorking = working;
         Character.AgentDone = DateTime.Now < _agentDoneUntil;
         if (_mode == Mode.Expanded && TabChat.IsChecked == true) RefreshAgentPanel();
@@ -230,7 +240,7 @@ public partial class MainWindow
 
     private static int AgentPriority(string agent, AgentProgress p)
     {
-        if (p.ProcessMonitored)
+        if (p.ProcessMonitored && !p.EventDriven)
             return p.State switch { "active" => 0, "running" => 1, _ => 4 };
         return p.State switch { "waiting" or "working" => 1, "done" => 2, "idle" when AgentHooksInstalled(agent) => 3, _ => 4 };
     }
@@ -249,7 +259,7 @@ public partial class MainWindow
 
     private string AgentStateLabel(string agent, AgentProgress p)
     {
-        if (p.ProcessMonitored)
+        if (p.ProcessMonitored && !p.EventDriven)
         {
             if (p.State == "off" || p.Processes == 0) return L.T("Не запущено");
             return L.T(p.State == "active" ? "Активно" : "Запущено") + " · CPU " + p.Cpu.ToString("0.0") + "%";
@@ -323,7 +333,7 @@ public partial class MainWindow
 
         var meta = new TextBlock { FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         meta.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
-        if (p.ProcessMonitored)
+        if (p.ProcessMonitored && !p.EventDriven)
         {
             if (p.Processes == 0) meta.Text = "—";
             else
@@ -342,8 +352,8 @@ public partial class MainWindow
 
         if (!string.IsNullOrWhiteSpace(p.Message))
         {
-            var limit = p.ProcessMonitored ? 70 : 160;
-            var msg = new TextBlock { Text = p.Message.Length > limit ? p.Message[..limit] + "…" : p.Message, FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap, MaxHeight = p.ProcessMonitored ? 20 : 38, TextTrimming = TextTrimming.CharacterEllipsis };
+            var limit = p.ProcessMonitored && !p.EventDriven ? 70 : 160;
+            var msg = new TextBlock { Text = p.Message.Length > limit ? p.Message[..limit] + "…" : p.Message, FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap, MaxHeight = p.ProcessMonitored && !p.EventDriven ? 20 : 38, TextTrimming = TextTrimming.CharacterEllipsis };
             msg.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
             body.Children.Add(msg);
         }

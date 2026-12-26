@@ -88,13 +88,19 @@ public partial class MainWindow
         if (n.Kind == "permission_prompt" && _claudeCurrent != null) return;
         NoteAgentNotice(n);
 
-        var title = n.Kind == "stop" ? n.Agent switch { "Codex" => L.T("Codex закончил"), "Antigravity" => L.T("Antigravity закончил"), _ => L.T("Claude Code закончил") }
+        var title = n.Kind == "stop" ? n.Agent switch { "Codex" => L.T("Codex закончил"), "Antigravity" => L.T("Antigravity закончил"), "DSH" => "DSH · " + L.T("Задача выполнена"), _ => L.T("Claude Code закончил") }
                   : string.IsNullOrWhiteSpace(n.Title) ? n.Agent : n.Title;
         var project = string.IsNullOrEmpty(n.Project) ? "" : n.Project + " · ";
         var preview = n.Message.Replace('\n', ' ').Trim();
 
         _claudeInfoText = n.Message;
         var (glyph, brush) = AgentLook(n.Agent);
+        if (n.Agent == "DSH" && n.Kind == "stop")
+        {
+            // DSH's real turn-end event: no guessed CPU state, and clicking returns to the Harness window.
+            ShowToast(glyph, title, null, () => FocusApp("DeepSeek Harness", "electron.app.DeepSeek Harness"), brush, ms: 6500, keep: true);
+            return;
+        }
         ShowToast(glyph, title, project + (preview.Length > 0 ? preview : L.T("готово")), () => ShowClaudeMessage(n), brush, ms: 6000, keep: true);
     }
 
@@ -122,6 +128,7 @@ public partial class MainWindow
     {
         "Codex" => ("◎", CodexGreen),
         "Antigravity" => ("▲", AntigravityBlue),
+        "DSH" => ("◆", GlyphPaint("DSH")),
         _ => ("✳", (System.Windows.Media.Brush)FindResource("ClaudeOrange")),
     };
 

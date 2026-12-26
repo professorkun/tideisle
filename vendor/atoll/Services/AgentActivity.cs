@@ -5,8 +5,9 @@ namespace DynamicIsland.Services;
 
 internal static class AgentActivityRules
 {
-    /// <summary>Only hook-confirmed work drives the character; a locally sampled CPU/I/O state never does.</summary>
-    internal static bool DrivesCharacter(bool processMonitored, string state) => !processMonitored && state is "working" or "waiting";
+    /// <summary>Only event-confirmed work drives the character; a locally sampled CPU/I/O state never does.</summary>
+    internal static bool DrivesCharacter(bool processMonitored, string state, bool eventDriven = false)
+        => (!processMonitored || eventDriven) && state is "working" or "waiting";
 }
 
 /// <summary>

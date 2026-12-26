@@ -16,6 +16,27 @@ public sealed class NotificationMirror
     private static readonly string[] Messengers =
         ["telegram", "discord", "viber", "whatsapp", "signal", "slack", "teams", "skype", "vk", "messenger", "element", "zoom"];
 
+    /// <summary>Instant-message apps mirrored when "all apps" is off: the original messengers plus QQ and WeChat.</summary>
+    internal static bool IsMessenger(string app, string appId = "")
+    {
+        app ??= "";
+        appId ??= "";
+        if (Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase) || appId.Contains(m, StringComparison.OrdinalIgnoreCase))) return true;
+
+        // QQ: exact QQ / 腾讯QQ / an AppID path ending in QQ.exe; never QQ Music, QQ Browser or game launchers.
+        string flat = new string(app.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+        if (flat is "qq" or "腾讯qq") return true;
+        foreach (var token in appId.Split(['.', '\\', '/', '!', '_', ' ', '-'], StringSplitOptions.RemoveEmptyEntries))
+            if (token.Equals("qq", StringComparison.OrdinalIgnoreCase) || token.Equals("qq.exe", StringComparison.OrdinalIgnoreCase)) return true;
+
+        // WeChat: 微信 / WeChat / Weixin, including the exe-path AppID used by StartApps. Enterprise WeChat is separate.
+        string both = app + " " + appId;
+        if (both.Contains("企业微信", StringComparison.OrdinalIgnoreCase) || both.Contains("wecom", StringComparison.OrdinalIgnoreCase) || both.Contains("wxwork", StringComparison.OrdinalIgnoreCase)) return false;
+        return app.Contains("微信", StringComparison.OrdinalIgnoreCase)
+            || app.Contains("wechat", StringComparison.OrdinalIgnoreCase) || app.Contains("weixin", StringComparison.OrdinalIgnoreCase)
+            || appId.Contains("wechat", StringComparison.OrdinalIgnoreCase) || appId.Contains("weixin", StringComparison.OrdinalIgnoreCase);
+    }
+
     private readonly HashSet<uint> _seen = [];
     private bool _primed;
     private bool _dbWorks;
@@ -124,7 +145,7 @@ public sealed class NotificationMirror
             {
                 var app = ToastDatabaseReader.AppName(n.AppId);
                 if (app.Contains("Dynamic Island", StringComparison.OrdinalIgnoreCase) || app.Contains("Atoll", StringComparison.OrdinalIgnoreCase) || app.Contains("TideIsle", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
+                if (!allApps && !IsMessenger(app, n.AppId)) continue;
                 var texts = ToastDatabaseReader.ExtractTexts(n.Payload, n.Data);
                 if (texts is not { Count: > 0 }) continue;
                 result.Add(new Message(app, texts[0], string.Join(" · ", texts.Skip(1)), null, n.AppId));
@@ -152,7 +173,7 @@ public sealed class NotificationMirror
             {
                 var app = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
                 if (app.Contains("Dynamic Island", StringComparison.OrdinalIgnoreCase) || app.Contains("Atoll", StringComparison.OrdinalIgnoreCase) || app.Contains("TideIsle", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
+                if (!allApps && !IsMessenger(app, n.AppInfo?.AppUserModelId ?? "")) continue;
 
                 var binding = n.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
                 var texts = binding?.GetTextElements().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)).ToList() ?? [];

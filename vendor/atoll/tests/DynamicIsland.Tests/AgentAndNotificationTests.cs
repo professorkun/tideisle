@@ -5,12 +5,25 @@ namespace DynamicIsland.Tests;
 
 public class AgentWorkSignalTests
 {
+    [Theory]
+    [InlineData("dsh", "DSH")]
+    [InlineData("codex", "Codex")]
+    [InlineData("antigravity", "Antigravity")]
+    [InlineData("", "Claude Code")]
+    public void BridgeRecognisesDshEventsWithoutChangingOtherAgents(string source, string expected)
+    {
+        Assert.Equal(expected, ClaudeBridge.AgentForSource(source));
+    }
+
     [Fact]
     public void OnlyHookConfirmedWorkDrivesTheCharacter()
     {
         Assert.True(AgentActivityRules.DrivesCharacter(false, "working"));
         Assert.True(AgentActivityRules.DrivesCharacter(false, "waiting"));
         Assert.False(AgentActivityRules.DrivesCharacter(false, "done"));
+        Assert.True(AgentActivityRules.DrivesCharacter(true, "working", eventDriven: true));
+        Assert.True(AgentActivityRules.DrivesCharacter(true, "waiting", eventDriven: true));
+        Assert.False(AgentActivityRules.DrivesCharacter(true, "done", eventDriven: true));
         foreach (string state in new[] { "off", "running", "active" })
             Assert.False(AgentActivityRules.DrivesCharacter(true, state));
     }
@@ -94,6 +107,23 @@ public class AgentWorkSignalTests
 
 public class NotificationAppLauncherTests
 {
+    [Theory]
+    [InlineData("QQ", "QQ", true)]
+    [InlineData("QQ", "QQ.exe", true)]
+    [InlineData("腾讯QQ", "", true)]
+    [InlineData("QQ音乐", "QQMusic", false)]
+    [InlineData("QQ浏览器", "QQBrowser", false)]
+    [InlineData("微信", @"F:\Program Files\Tencent\WeChat\WeChat.exe", true)]
+    [InlineData("WeChat", "WeChat", true)]
+    [InlineData("Weixin", "WeixinShare_fv0hcek9q9tbw!WeixinShare", true)]
+    [InlineData("企业微信", "wxwork", false)]
+    [InlineData("Telegram Desktop", "", true)]
+    [InlineData("Google Chrome", "Chrome", false)]
+    public void MessengerFilterIncludesQqAndWeChatWithoutOtherTencentApps(string app, string appId, bool expected)
+    {
+        Assert.Equal(expected, NotificationMirror.IsMessenger(app, appId));
+    }
+
     [Fact]
     public void RunningHarnessIsResolvedFromItsElectronToastIdWhenPresent()
     {

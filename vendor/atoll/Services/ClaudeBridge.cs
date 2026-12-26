@@ -58,6 +58,14 @@ public sealed class ClaudeBridge
         return CryptographicOperations.FixedTimeEquals(sent, expected);
     }
 
+    internal static string AgentForSource(string? source) => source switch
+    {
+        "codex" => "Codex",
+        "antigravity" => "Antigravity",
+        "dsh" => "DSH",
+        _ => "Claude Code",
+    };
+
     public sealed class PermissionRequest
     {
         public required string Tool { get; init; }
@@ -146,7 +154,7 @@ public sealed class ClaudeBridge
             // Antigravity names its folders in workspacePaths, its cwd can be empty
             var folder = json["cwd"]?.GetValue<string>() is { Length: > 0 } cwd ? cwd : json["workspacePaths"] is JsonArray ws && ws.Count > 0 ? ws[0]?.GetValue<string>() ?? "" : "";
             var project = Path.GetFileName(folder.TrimEnd('\\', '/'));
-            var agent = ctx.Request.QueryString["src"] switch { "codex" => "Codex", "antigravity" => "Antigravity", _ => "Claude Code" };
+            var agent = AgentForSource(ctx.Request.QueryString["src"]);
 
             // "Check" in Settings ran the installed hook: it got here, nothing to show
             if (json["atoll_check"] is JsonValue check && check.TryGetValue<string>(out var nonce)) { CheckArrived?.Invoke(nonce); goto answer; }
