@@ -53,6 +53,12 @@
 
 - `MainWindow.Actions.cs`：`HomeApps.Visibility` 恒为 `Collapsed`；`Settings.EnforceCleanLook()` 设 `HomeApps = false`；主页底部「点击 + 添加应用」整块不再显示，拖放相关逻辑随 `HomeApps.IsVisible` 自动失效。
 
+## 第八轮：按用户选择 B 完整恢复「外观」页（2026-12-26 15:53，见 ADR-0011）
+
+- `Settings.EnforceCleanLook()` 改为 `ApplyFeatureLimits()`（`App.xaml.cs` 同步）：不再覆盖任何外观字段，只保留四角色校验（其它回退 dafeiyu）、清空 Outfits、隐藏 HomeApps、移除 TabChat/TabWidgets 隐藏项、AtelierTipShown；`BuildSettingsNav` 仅隐藏 `U+E80F`（灵动岛布局），`U+E790` 外观恢复显示。
+- 恢复右键菜单与托盘「切换主题」项、`Ctrl+Alt+T` 热键注册与 `case 2: ToggleTheme()`；Atelier/Outfit/岛屿大小/灵动岛布局页仍隐藏。
+- 本机一次性把 settings.json 外观字段重置为上游默认（玻璃/阴影/律动/音乐波动/Claude 光效/雪景/新年默认开启，LiteGraphics=null 自动，NewYearMode=null 自动，ThemeId/Scene/照片清空），保留 Character=dafeiyu、HomeApps=false；此迁移为手动一次性，不在代码中循环覆盖。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

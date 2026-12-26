@@ -125,3 +125,12 @@
 | 构建/测试 | `dotnet build -c Release` 0 警告 0 错误；`dotnet test` 475/475 通过 | 已验证 |
 | 打包/安装 | 安装包 60,642,912 字节，sha256 `eecd9618ec48ab3ce4f87ede4f09243fc93d212bf725dba8e00c2f18bc134dae`；zip sha256 `25470c1760a7e2b3e89511fcb83f06c230dd576e634019a6e5f39888ac62d79b`；15:48 静默覆盖安装退出码 0，安装 DLL 与发布一致（sha16 `F0AB6160C8C65B25`）；新进程 PID 18572（15:48:00 启动，Responding=True）；新日志 4 行均为常规启动信息，无异常；截图顶部胶囊显示大肥鱼/时间/天气正常 | 已验证（进程/日志/截图） |
 | 主页界面 | 未实机展开主页截图确认（未模拟鼠标键盘）；代码保证整行恒隐藏，请用户在主页确认 | **未验证（界面）** |
+
+## 12. 第八轮：按用户选择 B 完整恢复外观设置页（2026-12-26 15:53，ADR-0011）
+
+| 项 | 结果 | 状态 |
+| --- | --- | --- |
+| 代码 | `Settings.EnforceCleanLook()` → `ApplyFeatureLimits()`：不再覆盖主题/玻璃/雪花/季节/照片/颜色等外观字段，只保留四角色校验、清空 Outfits、隐藏 HomeApps、固定 TabChat/TabWidgets、AtelierTipShown；`App.xaml.cs` 调新方法；`BuildSettingsNav` 只隐藏 `U+E80F`（灵动岛布局），显示 `U+E790`（外观）与 `U+E77B`（角色）；恢复右键菜单「切换主题」、托盘主题项与 `Ctrl+Alt+T` 热键 | 已改 |
+| 本机配置迁移 | 一次性把 `%APPDATA%\\DynamicIsland\\settings.json` 外观字段重置为上游默认：Glass=true、LiteGraphics=null、Shadow/Reactive/MusicWaves/ClaudeGlow=true、Snow/Snowfall/Frost/Hats/Fireworks=true、NewYearMode=null、ThemeId/Scene/Photo 清空；保留 Character=dafeiyu、HomeApps=false；备份 `.research/settings-before-appearance-restore.json` | 已执行 |
+| 构建/测试/打包 | build 0 警告 0 错误；单测 475/475；安装包 60,642,859 字节 sha256 `6c630f39be590d6acb70045d2cfe7ca3d9423dd32256df4d13718117a3dddfe4`；zip sha256 `515810c3eb9ca0058d10517954c73f245e72583211344f270baab0a914f91175`；安装 DLL 与发布一致 sha16 `8DDA8C24B99C9D7D` | 已验证 |
+| 运行/界面 | 15:56 覆盖安装退出码 0；进程 PID 16708（15:56:41 启动，Responding=True）；新日志 `glass (magnifier): window 320x128 → 832x448 → 1024x704` 表明玻璃生效，无异常行；只读截图 `.research/appearance-restored-state.png` 显示设置侧栏「外观/角色/行为/通知/操作/AI 智能体/常规/检查」（无灵动岛布局），右侧可见页面图标/灵动反馈/液态波浪/随音乐波动/新年/氛围/彩灯/阵雪/霜白/雪落岛上等控件，窗口为半透明玻璃 | 已验证（日志/截图） |

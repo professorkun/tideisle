@@ -80,42 +80,14 @@ public sealed class Settings
     public static Settings Current => _current.Value;
 
     /// <summary>
-    /// TideIsle: the appearance/customisation features were removed on request, so the island uses one sober,
-    /// fixed look (solid dark pill, no glass, characters, snow, themes, outfits or photo). Applied at every start.
+    /// TideIsle feature limits only. Appearance (themes, glass, snow/season, photo, colours, effects) was restored on
+    /// request (option B, ADR-0011), so this no longer overrides any look settings. Still kept: four characters only
+    /// (others fall back to 大肥鱼), no Home apps launcher, Agent/Widgets tabs fixed, no Atelier tip.
     /// </summary>
-    public void EnforceCleanLook()
+    public void ApplyFeatureLimits()
     {
-        DarkTheme = true;
-        IslandColor = "#000000";
-        AccentColor = "";
-        ThemeId = "";
-        Scene = "";
-        IslandPhoto = false;
-        GlassOpacity = 1;
-        LiquidWaves = false;
-        // The character stays selectable (Settings → Characters); only eyes, robot, 大肥鱼 and Claude Code are kept.
-        // Any removed/unknown character falls back to the chubby blue whale "大肥鱼".
+        // Only eyes, robot, 大肥鱼 and Claude Code are kept; any removed/unknown character falls back to 大肥鱼.
         if (Character is not ("eyes" or "robot" or "dafeiyu" or "clawd")) Character = "dafeiyu";
-        Reactive = false;
-        MusicWaves = false;
-        ClaudeGlow = false;
-        HandDrawn = false;
-        Glass = false;
-        ShowShadow = false;
-        Roundness = 100;
-        IdleOpacity = 100;
-        LiteGraphics = true;
-        Font = "";
-        Garland = "";
-        NewYearMode = "off";
-        NewYearSnow = false;
-        NewYearSnowfall = false;
-        NewYearFrost = false;
-        NewYearFrostAlways = false;
-        NewYearSnowfallLight = false;
-        NewYearHats = false;
-        NewYearFireworks = false;
-        NewYearBells = false;
         Outfits.Clear();
         OutfitOn = "";
         OutfitBefore = null;
