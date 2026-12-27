@@ -32,6 +32,19 @@ public partial class MainWindow
         public ulong LastIoBytes;
         public string WindowTitle = "";
         public readonly AgentWorkSignal Work = new();
+        public readonly Dictionary<string, DshRun> DshRuns = new(StringComparer.Ordinal);
+    }
+
+    private sealed class DshRun
+    {
+        public string SessionId = "";
+        public string Title = "";
+        public string Project = "";
+        public string State = "thinking";
+        public string StepKind = "thinking";
+        public string StepDetail = "";
+        public DateTime StartedAt;
+        public List<ClaudeBridge.AgentTaskItem> Todos = [];
     }
 
     private static readonly string[] AgentOrder = ["Claude Code", "Codex", "Antigravity", "DSH", "WorkBuddy", "豆包工作"];
@@ -48,6 +61,7 @@ public partial class MainWindow
     private void InitAgentMonitor()
     {
         _bridge.Activity += (agent, evt, project) => Dispatcher.BeginInvoke(() => NoteAgentActivity(agent, evt, project));
+        _bridge.TaskUpdated += task => Dispatcher.BeginInvoke(() => NoteAgentTask(task));
         _agentClock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _agentClock.Tick += (_, _) => TickAgentMonitor();
         _agentClock.Start();
@@ -87,6 +101,40 @@ public partial class MainWindow
                 p.Since = DateTime.Now;
                 p.Message = "";
             }
+            p.State = "working";
+        }
+        RefreshAgentPanelIfVisible();
+    }
+
+    /// <summary>DSH bridge snapshot: one active conversation's current step and todo list.</summary>
+    private void NoteAgentTask(ClaudeBridge.AgentTaskSnapshot task)
+    {
+        if (task.Agent != "DSH" || string.IsNullOrEmpty(task.SessionId)) return;
+        var p = AgentOf(task.Agent);
+        p.EventDriven = true;
+        p.Last = DateTime.Now;
+        Log.Write($"dsh task: {task.SessionId} {task.State}/{task.StepKind} todos={task.Todos.Count}");
+        if (!string.IsNullOrWhiteSpace(task.Project)) p.Project = task.Project;
+        if (task.State == "idle")
+        {
+            p.DshRuns.Remove(task.SessionId);
+            if (p.DshRuns.Count == 0) p.State = "idle";
+        }
+        else
+        {
+            var started = task.StartedAt > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(task.StartedAt).LocalDateTime : DateTime.Now;
+            p.DshRuns[task.SessionId] = new DshRun
+            {
+                SessionId = task.SessionId,
+                Title = task.Title,
+                Project = task.Project,
+                State = task.State,
+                StepKind = task.StepKind,
+                StepDetail = task.StepDetail,
+                StartedAt = started,
+                Todos = [.. task.Todos],
+            };
+            if (p.State is "idle" or "done") p.Since = started;
             p.State = "working";
         }
         RefreshAgentPanelIfVisible();
@@ -168,6 +216,7 @@ public partial class MainWindow
             p.State = "off";
             p.EventDriven = false;
             p.Work.Reset();
+            p.DshRuns.Clear();
             p.Cpu = 0;
             p.IoKBps = 0;
             p.LastIoBytes = 0;
@@ -232,10 +281,41 @@ public partial class MainWindow
     {
         if (AgentListPanel is null) return;
         AgentListPanel.Children.Clear();
-        // Running work first: active (CPU) > waiting/working/running > recently done/idle with hooks > idle/not running.
-        // OrderBy is stable, so equal states keep the original AgentOrder (Claude Code, Codex, Antigravity, DSH, WorkBuddy, 豆包工作).
-        foreach (var agent in AgentOrder.OrderBy(a => AgentPriority(a, AgentOf(a))))
+        foreach (var agent in AgentOrder)
+        {
+            var p = AgentOf(agent);
+            if (p.State == "working" && p.DshRuns.Count == 0 && p.Pending == 0 && p.Last is { } last && DateTime.Now - last > TimeSpan.FromMinutes(15)) p.State = "idle";
+        }
+        // Only agents with work in progress appear; idle, finished, stopped and not-installed rows stay hidden.
+        var active = AgentOrder.Where(agent => IsAgentExecuting(agent, AgentOf(agent)))
+            .OrderBy(agent => AgentPriority(agent, AgentOf(agent))).ToList();
+        if (active.Count == 0)
+        {
+            AgentListPanel.Children.Add(BuildEmptyAgentNotice());
+            return;
+        }
+        foreach (var agent in active)
             AgentListPanel.Children.Add(BuildAgentRow(agent, AgentOf(agent)));
+    }
+
+    private static bool IsAgentExecuting(string agent, AgentProgress p)
+    {
+        if (agent == "DSH") return p.DshRuns.Count > 0;
+        if (p.ProcessMonitored && !p.EventDriven) return p.State == "active";
+        return p.State is "working" or "waiting";
+    }
+
+    private TextBlock BuildEmptyAgentNotice()
+    {
+        var notice = new TextBlock
+        {
+            Text = L.T("当前没有正在执行任务的智能体"),
+            FontSize = 13,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 42, 0, 42),
+        };
+        notice.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+        return notice;
     }
 
     private static int AgentPriority(string agent, AgentProgress p)
@@ -264,7 +344,7 @@ public partial class MainWindow
             if (p.State == "off" || p.Processes == 0) return L.T("Не запущено");
             return L.T(p.State == "active" ? "Активно" : "Запущено") + " · CPU " + p.Cpu.ToString("0.0") + "%";
         }
-        if (p.State == "working" && p.Pending == 0 && p.Last is { } last && DateTime.Now - last > TimeSpan.FromMinutes(15)) p.State = "idle";
+        if (p.State == "working" && p.DshRuns.Count == 0 && p.Pending == 0 && p.Last is { } last && DateTime.Now - last > TimeSpan.FromMinutes(15)) p.State = "idle";
         if (p.State == "waiting")
         {
             var text = L.T("Ждёт подтверждения") + " (" + Math.Max(1, p.Pending) + ")";
@@ -331,34 +411,154 @@ public partial class MainWindow
         top.Children.Add(new TextBlock { Text = AgentStateLabel(agent, p), Foreground = stateBrush, FontSize = 12.5, Margin = new Thickness(10, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         body.Children.Add(top);
 
-        var meta = new TextBlock { FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        meta.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
-        if (p.ProcessMonitored && !p.EventDriven)
+        if (agent == "DSH" && p.DshRuns.Count > 0)
         {
-            if (p.Processes == 0) meta.Text = "—";
-            else
+            bool firstRun = true;
+            foreach (var run in p.DshRuns.Values.OrderBy(r => r.StartedAt))
             {
-                var text = L.F("Процессов: {0}", p.Processes);
-                if (p.Since is { } since) text += " · " + L.T("Запущено") + " " + (DateTime.Now - since).ToString(@"mm\:ss");
-                meta.Text = text;
+                body.Children.Add(BuildDshRunPanel(run, firstRun));
+                firstRun = false;
             }
+            grid.Children.Add(body);
+            row.Child = grid;
+            return row;
         }
-        else
-        {
-            var where = string.IsNullOrWhiteSpace(p.Project) ? "" : p.Project + " · ";
-            meta.Text = where + (p.Last is { } last ? L.T("Последняя активность") + " " + last.ToString("HH:mm:ss") : L.T("Нет событий"));
-        }
-        body.Children.Add(meta);
 
-        if (!string.IsNullOrWhiteSpace(p.Message))
+        bool localOnly = p.ProcessMonitored && !p.EventDriven;
+        if (!localOnly && !string.IsNullOrWhiteSpace(p.Project))
         {
-            var limit = p.ProcessMonitored && !p.EventDriven ? 70 : 160;
-            var msg = new TextBlock { Text = p.Message.Length > limit ? p.Message[..limit] + "…" : p.Message, FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap, MaxHeight = p.ProcessMonitored && !p.EventDriven ? 20 : 38, TextTrimming = TextTrimming.CharacterEllipsis };
-            msg.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
-            body.Children.Add(msg);
+            var project = new TextBlock { Text = p.Project, FontSize = 11.5, Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            project.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+            body.Children.Add(project);
         }
+        var detail = localOnly
+            ? L.T("检测到应用活跃，暂无任务步骤")
+            : L.T("当前步骤") + ": " + (string.IsNullOrWhiteSpace(p.Message) ? L.T("Работает") : p.Message.Replace('\n', ' ').Trim());
+        if (detail.Length > 180) detail = detail[..180] + "…";
+        var detailBlock = new TextBlock { Text = detail, FontSize = 12, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap, MaxHeight = localOnly ? 22 : 52, TextTrimming = TextTrimming.CharacterEllipsis };
+        detailBlock.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        body.Children.Add(detailBlock);
         grid.Children.Add(body);
         row.Child = grid;
+        return row;
+    }
+
+    private string DshStepLabel(string kind) => kind switch
+    {
+        "thinking" => L.T("正在思考"),
+        "replying" => L.T("正在整理回复"),
+        "waiting" => L.T("需要你回答"),
+        "approval" => L.T("Ждёт подтверждения"),
+        "command" => L.T("运行命令"),
+        "read" => L.T("读取文件"),
+        "edit" => L.T("修改文件"),
+        "search" => L.T("搜索文件"),
+        "web" => L.T("查询资料"),
+        "skill" => L.T("加载技能"),
+        "todo" => L.T("更新任务清单"),
+        "tool" => L.T("调用工具"),
+        _ => L.T("Работает"),
+    };
+
+    private FrameworkElement BuildDshRunPanel(DshRun run, bool first)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, first ? 8 : 10, 0, 0) };
+        if (!first)
+            panel.Children.Add(new Border { Height = 1, Background = AgentIdleBrush, Opacity = 0.3, Margin = new Thickness(0, 0, 0, 8) });
+
+        bool titleIsProject = string.IsNullOrWhiteSpace(run.Title);
+        var title = new TextBlock
+        {
+            Text = titleIsProject ? (string.IsNullOrWhiteSpace(run.Project) ? "DSH" : run.Project) : run.Title,
+            FontSize = 12.5,
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
+            MaxHeight = 36,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        panel.Children.Add(title);
+
+        var metaParts = new List<string>();
+        if (!titleIsProject && !string.IsNullOrWhiteSpace(run.Project)) metaParts.Add(run.Project);
+        if (run.StartedAt != default) metaParts.Add((DateTime.Now - run.StartedAt).ToString(@"mm\:ss"));
+        if (metaParts.Count > 0)
+        {
+            var meta = new TextBlock { Text = string.Join(" · ", metaParts), FontSize = 11, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            meta.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+            panel.Children.Add(meta);
+        }
+
+        var stepText = L.T("当前步骤") + ": " + DshStepLabel(run.StepKind) +
+                       (string.IsNullOrWhiteSpace(run.StepDetail) ? "" : " · " + run.StepDetail);
+        var step = new TextBlock
+        {
+            Text = stepText,
+            FontSize = 12.5,
+            Margin = new Thickness(0, 4, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+            MaxHeight = 42,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        if (run.State == "waiting") step.Foreground = AgentWaitingBrush;
+        else step.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        panel.Children.Add(step);
+
+        if (run.Todos.Count > 0)
+        {
+            int done = run.Todos.Count(t => t.Status == "completed");
+            var heading = new TextBlock { Text = L.T("Список дел") + " · " + done + "/" + run.Todos.Count, FontSize = 11, Margin = new Thickness(0, 7, 0, 2) };
+            heading.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+            panel.Children.Add(heading);
+            foreach (var todo in run.Todos) panel.Children.Add(BuildTodoRow(todo));
+        }
+        return panel;
+    }
+
+    private FrameworkElement BuildTodoRow(ClaudeBridge.AgentTaskItem todo)
+    {
+        bool completed = todo.Status == "completed";
+        bool current = todo.Status == "in_progress";
+        var row = new Grid { Margin = new Thickness(0, current ? 3 : 2, 0, 0) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var mark = new TextBlock
+        {
+            Text = completed ? "✓" : current ? "●" : "○",
+            FontSize = 11.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = current ? AgentWorkingBrush : AgentIdleBrush,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(0, 0, 4, 0),
+        };
+        Grid.SetColumn(mark, 0);
+        row.Children.Add(mark);
+
+        var text = new TextBlock
+        {
+            Text = todo.Content,
+            FontSize = 12,
+            FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = completed ? 0.68 : 1,
+        };
+        if (completed) text.SetResourceReference(TextBlock.ForegroundProperty, "Fg2");
+        else text.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+
+        var status = new TextBlock
+        {
+            Text = completed ? L.T("Готово") : current ? L.T("идёт") : L.T("待处理"),
+            FontSize = 11,
+            Foreground = current ? AgentWorkingBrush : AgentIdleBrush,
+            Margin = new Thickness(8, 1, 0, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        Grid.SetColumn(status, 2);
+        row.Children.Add(status);
         return row;
     }
 }

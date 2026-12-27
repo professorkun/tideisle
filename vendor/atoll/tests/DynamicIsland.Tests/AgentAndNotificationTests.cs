@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using DynamicIsland.Services;
 using Xunit;
 
@@ -5,6 +6,45 @@ namespace DynamicIsland.Tests;
 
 public class AgentWorkSignalTests
 {
+    [Fact]
+    public void BridgeParsesDshTaskSnapshotsWithEveryTodoAndCurrentStep()
+    {
+        var json = JsonNode.Parse("""
+        {
+          "session_id": "s-1", "title": "优化登录流程", "state": "tool",
+          "step_kind": "command", "step_detail": "运行单元测试", "started_at": 1798260000000,
+          "todos": [
+            { "content": "定位问题", "status": "completed" },
+            { "content": "修改代码", "status": "in_progress" },
+            { "content": "  ", "status": "pending" },
+            { "content": "补充测试", "status": "pending" }
+          ]
+        }
+        """)!.AsObject();
+        var task = ClaudeBridge.ParseAgentTask("DSH", json, "实训");
+        Assert.Equal("s-1", task.SessionId);
+        Assert.Equal("DSH", task.Agent);
+        Assert.Equal("实训", task.Project);
+        Assert.Equal("优化登录流程", task.Title);
+        Assert.Equal("tool", task.State);
+        Assert.Equal("command", task.StepKind);
+        Assert.Equal("运行单元测试", task.StepDetail);
+        Assert.Equal(1798260000000, task.StartedAt);
+        Assert.Equal(3, task.Todos.Count);
+        Assert.Equal(new ClaudeBridge.AgentTaskItem("修改代码", "in_progress"), task.Todos[1]);
+        Assert.All(task.Todos, t => Assert.False(string.IsNullOrWhiteSpace(t.Content)));
+    }
+
+    [Fact]
+    public void BridgeDefaultsMissingDshTaskFieldsSafely()
+    {
+        var task = ClaudeBridge.ParseAgentTask("DSH", new JsonObject(), "项目");
+        Assert.Equal("", task.SessionId);
+        Assert.Equal("", task.State);
+        Assert.Equal(0, task.StartedAt);
+        Assert.Empty(task.Todos);
+    }
+
     [Theory]
     [InlineData("dsh", "DSH")]
     [InlineData("codex", "Codex")]

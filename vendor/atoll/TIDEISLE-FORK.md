@@ -95,6 +95,13 @@
 - 六张语言表各追加 `需要你回答` 一条；其他外观/角色/音乐代码不动。
 - 配套 `vendor/dsh-tideisle-bridge/`（另见其 README）：Host 监听 `session/event` 的 `ask_user_question` 工具调用并上报第一题与会话 id，新增本机 `/tideisle-focus` 路由；Client 每 800 ms 取一次待跳转会话并调用 DSH 自己的 `uiWorkspace.openSession`。事件判据/入口参照 dsh-pet（MIT，原文见 `vendor/third_party/dsh-pet-LICENSE.txt`）。
 
+## 第十五轮：智能体页只显示运行中任务并展示多任务步骤（2026-12-27 15:00，见 ADR-0018）
+
+- `Services/ClaudeBridge.cs`：新增任务快照记录/事件 `TaskUpdated` 与 `/tasks` 本机接口解析；不走钩子活动、不弹通知。
+- `MainWindow.Agents.cs`：`AgentProgress.DshRuns` 保存多会话任务；`RefreshAgentPanel` 只渲染运行中智能体（DSH 有活动任务；本地监测仅 `active`；钩子 `working/waiting`），空列表显示「当前没有正在执行任务的智能体」。DSH 卡片按会话分组：标题/项目/该任务时长、当前步骤（本地化动作 + 短详情，等待为橙色）、全部待办（✓完成/●进行中/○待处理 + 右侧状态，标题显示完成数/总数）；多会话分隔，单会话停止只移除自身。非 DSH 行不再以标题/最后活动充当步骤：显示钩子消息或「检测到应用活跃，暂无任务步骤」。
+- 六张语言表各追加 14 条步骤/状态/空状态文案（每表 1531 条）；没有改角色、媒体、提问提醒等逻辑。
+- 配套 `vendor/dsh-tideisle-bridge/index.js`：真实 `todo/write`、`tool/call`、`tool/result`、`turn/start`、`assistant/message`、`approval/asked`、`session/title` 事件汇成 `/tasks?src=dsh` 快照（多会话、多待办、截至 30 项）；`toolStep` 只发短摘要，原始命令/完整参数/回复不外发。测试扩展到 7 条；README 同步隐私口径。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

@@ -78,6 +78,11 @@ public sealed class ClaudeBridge
 
     public sealed record Notice(string Kind, string Title, string Message, string Project, string Agent = "Claude Code", string SessionId = "");
 
+    public sealed record AgentTaskItem(string Content, string Status);
+
+    public sealed record AgentTaskSnapshot(string SessionId, string Agent, string Project, string Title, string State,
+        string StepKind, string StepDetail, long StartedAt, IReadOnlyList<AgentTaskItem> Todos);
+
     private HttpListener? _listener;
 
     /// <summary>Raised on a background thread.</summary>
@@ -90,6 +95,8 @@ public sealed class ClaudeBridge
 
     /// <summary>Every hook event with its name and project folder (for the agent-progress page): agent, event name, project.</summary>
     public event Action<string, string, string>? Activity;
+    /// <summary>A live task snapshot from the DSH bridge (background thread): todos and the current step for one session.</summary>
+    public event Action<AgentTaskSnapshot>? TaskUpdated;
     /// <summary>The check from Settings came through the installed hook: its nonce (background thread).</summary>
     public event Action<string>? CheckArrived;
     private readonly ClaudePlan _plan = new();
@@ -158,6 +165,11 @@ public sealed class ClaudeBridge
 
             // "Check" in Settings ran the installed hook: it got here, nothing to show
             if (json["atoll_check"] is JsonValue check && check.TryGetValue<string>(out var nonce)) { CheckArrived?.Invoke(nonce); goto answer; }
+            if (ctx.Request.Url?.AbsolutePath == "/tasks")
+            {
+                TaskUpdated?.Invoke(ParseAgentTask(agent, json, project));
+                goto answer;
+            }
             EventArrived?.Invoke(agent);
             var activity = ctx.Request.Url?.AbsolutePath == "/permission"
                 ? "PermissionRequest"
@@ -246,6 +258,25 @@ public sealed class ClaudeBridge
             ctx.Response.Close();
         }
         catch { /* the hook gave up before the answer */ }
+    }
+
+    internal static AgentTaskSnapshot ParseAgentTask(string agent, JsonObject json, string project)
+    {
+        string Text(string key) => json[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+        long started = json["started_at"] is JsonValue sv && sv.TryGetValue<long>(out var ms) ? ms : 0;
+        var todos = new List<AgentTaskItem>();
+        if (json["todos"] is JsonArray array)
+        {
+            foreach (var item in array.OfType<JsonObject>())
+            {
+                var content = item["content"] is JsonValue cv && cv.TryGetValue<string>(out var text) ? text.Trim() : "";
+                if (content.Length == 0) continue;
+                var status = item["status"] is JsonValue stv && stv.TryGetValue<string>(out var st) ? st : "pending";
+                todos.Add(new AgentTaskItem(content, status));
+            }
+        }
+        return new AgentTaskSnapshot(Text("session_id"), agent, project, Text("title"), Text("state"),
+            Text("step_kind"), Text("step_detail"), started, todos);
     }
 
     /// <summary>

@@ -1515,5 +1515,19 @@
  "Картинка не открывается": "The image cannot be opened",
  "Слишком много кадров в GIF (больше 300)": "Too many frames in the GIF (more than 300)",
  "Все встроенные персонажи уже добавлены": "All built-in characters have already been added",
- "需要你回答": "Your answer is needed"
+ "需要你回答": "Your answer is needed",
+ "当前步骤": "Current step",
+ "待处理": "Pending",
+ "正在思考": "Thinking",
+ "正在整理回复": "Writing the reply",
+ "当前没有正在执行任务的智能体": "No agents are running tasks right now",
+ "运行命令": "Run command",
+ "读取文件": "Read file",
+ "修改文件": "Edit files",
+ "搜索文件": "Search files",
+ "查询资料": "Search the web",
+ "加载技能": "Load skill",
+ "更新任务清单": "Update task list",
+ "调用工具": "Use tool",
+ "检测到应用活跃，暂无任务步骤": "Activity detected; no task steps available"
 }
