@@ -108,6 +108,12 @@
 - 新增 `MainWindow.WeChat.cs`：`NoteWeChatFlash` 接住 `HSHELL_FLASH` 的微信/Weixin（每 PID 5 秒合并、前台忽略）；`SlowTick` 与启动时每秒只读扫描，最小化任务栏仍可读；闪烁后短等待内容，读不到退回通用提醒。`ShowNotice` 沿用规则/免打扰/主题绿闪烁；`AppColors` 加微信绿。`FocusApp` 对微信单独修复：任务栏窗口唤回用精确 `WeChat`，托盘隐藏用 `weixin://`，不再误激活其他程序。
 - 注册 wx-tip（MIT）与 BrimDeck ChatFlash 做法；新增 `vendor/third_party/wx-tip-LICENSE.txt`、微信提醒测试 15 条；不改 DSH/角色/媒体。
 
+## 第十七轮：提问提醒常驻与按会话通知任务完成（2026-12-27 16:23，见 ADR-0020）
+
+- 新增 `MainWindow.Notices.cs`：`ShowToast(sticky:true)` 入常驻队列并加入 Home 遗漏列表；主岛不设计时器，展开时用独立 `_stickySideToast`（`SideToast ms<=0` 永久不自动隐藏），模式切换/收起自动重新呈现；只有点击主/侧提醒、主页卡片或关闭卡片才移除对应项，下一条接力。普通通知在常驻提醒存在时通过临时 `_sideToast`（主岛态显示在下方）显示，不覆盖常驻项。
+- `SideToast.cs` 增 `_persistent`（`ms<=0` 无计时器），Glass/Shutdown 同步 `_stickySideToast` 捕获排除与关闭。
+- DSH 桥 `api-session/status false` 改为每个普通会话分别发 Stop（`session_id`/title/cwd，`finished` 去重，不再受其他活动会话阻塞）；`ClaudeBridge` Stop 传 SessionId；`MainWindow.Agents.cs` 收到 Stop 先移除该会话 DshRun，仍有其它活动任务则 DSH 保持 working，仅最后一个结束才 done/庆祝，完成 toast 每个 Stop 仍弹。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

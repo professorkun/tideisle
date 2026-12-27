@@ -234,7 +234,7 @@ public sealed class ClaudeBridge
                     else if (evt == "Stop")
                     {
                         var last = json["last_assistant_message"]?.GetValue<string>() ?? "";
-                        Notified?.Invoke(new Notice("stop", agent == "Codex" ? L.T("Codex закончил") : L.T("Claude Code закончил"), last, project, agent));
+                        Notified?.Invoke(new Notice("stop", agent == "Codex" ? L.T("Codex закончил") : agent == "DSH" ? json["title"]?.GetValue<string>() ?? "" : L.T("Claude Code закончил"), last, project, agent, json["session_id"]?.GetValue<string>() ?? ""));
                     }
                     else
                     {

@@ -9,6 +9,7 @@ const focusUrlFile = join(atollDir, 'dsh-focus-url')
 const summaries = new Map()
 const ignored = new Set()
 const running = new Set()
+const finished = new Set()
 const tasks = new Map()
 const userQuestionTool = 'ask_user_question' // dsh-pet notify-events.ts (MIT, PC2005-cloud)
 const pendingFocus = { sessionId: '' }
@@ -302,6 +303,7 @@ export function apply(ctx) {
   summaries.clear()
   ignored.clear()
   running.clear()
+  finished.clear()
   tasks.clear()
 
   ctx.on('api-session/added', summary => {
@@ -316,6 +318,7 @@ export function apply(ctx) {
     summaries.delete(sessionId)
     ignored.delete(sessionId)
     running.delete(sessionId)
+    finished.delete(sessionId)
     tasks.delete(sessionId)
   })
 
@@ -363,15 +366,18 @@ export function apply(ctx) {
   ctx.on('api-session/status', (sessionId, isRunning) => {
     if (!sessionId || isAuxiliary(sessionId)) return
     if (isRunning) {
+      finished.delete(sessionId)
       const summary = summaries.get(sessionId)
       const task = startTask(sessionId, summary?.cwd || '', typeof summary?.title === 'string' ? summary.title : '')
       publishTask(task)
       return
     }
     running.delete(sessionId)
-    markIdle(tasks.get(sessionId))
-    if (running.size > 0) return
-    const cwd = summaries.get(sessionId)?.cwd || ''
-    send('/notify?src=dsh', { hook_event_name: 'Stop', cwd })
+    const task = tasks.get(sessionId)
+    markIdle(task)
+    if (finished.has(sessionId)) return
+    finished.add(sessionId)
+    const cwd = summaries.get(sessionId)?.cwd || task?.cwd || ''
+    send('/notify?src=dsh', { hook_event_name: 'Stop', cwd, title: task?.title || '', session_id: sessionId })
   })
 }

@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         if (_composed) UseComposedWindow();
         _hitPoll.Tick += (_, _) => PollClickThrough();
         HomeMissed.Resized += RefitIsland;
+        HomeMissed.Dismissed += OnHomeMissedDismissed;
         _shrinkTimer.Tick += (_, _) => ShrinkNow();
         // Esc folds the open island (when nothing inside used the key first, e.g. the app search)
         KeyDown += (_, e) =>
@@ -3507,6 +3508,7 @@ public partial class MainWindow : Window
         CloseDebugPanel();
         Native.RemoveClipboardFormatListener(_hwnd);
         _sideToast?.Close();
+        _stickySideToast?.Close();
         ShutdownChat();
         ShutdownMusicPlayer();
         _settings.Save();
@@ -4028,6 +4030,7 @@ public partial class MainWindow : Window
         MorphTo(TargetSize(mode));
         UpdateEyesVisibility();
         ApplyGlass();
+        if (old != mode) OnModeChangedForSticky();
     }
 
     private void Expand()
@@ -4385,6 +4388,7 @@ public partial class MainWindow : Window
         Emerge();   // out of a point where it stands, or out of the edge it is flush with
         if (!Attached && !_inBar) Kick(3);
         HandlePill.BeginAnimation(WidthProperty, null);
+        SyncStickyPresentation();
     }
 
     private double MonitorTop()
@@ -4657,8 +4661,13 @@ public partial class MainWindow : Window
 
     /// <param name="keep">A notification (a message, Claude, a timer, a download…), not an answer to what the user just
     /// did: it also goes on the Home page's stack, shown or not.</param>
-    public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false, Color? glow = null)
+    public void ShowToast(string glyph, string title, string? text, Action? onClick = null, Brush? badge = null, int ms = 2600, bool keep = false, Color? glow = null, bool sticky = false)
     {
+        if (sticky)
+        {
+            AddStickyNotice(glyph, title, text, onClick, badge, glow);
+            return;
+        }
         Views.NotificationStack.Item? kept = null;
         if (keep)
         {
@@ -4669,7 +4678,7 @@ public partial class MainWindow : Window
         if (glyph == "\uE783") Shake();   // an error
         // the island is open: the notice goes beside it, the open island stays as it is (folding it for a notice
         // threw away what the user was doing there)
-        if (_mode == Mode.Expanded && IsLoaded && PresentationSource.FromVisual(Island) != null)
+        if ((_mode == Mode.Expanded || _stickyOnMain) && IsLoaded && PresentationSource.FromVisual(Island) != null)
         {
             _sideToast ??= new Views.SideToast { HideFromCapture = HideFromCapture };
             var tl = Island.PointToScreen(new Point(0, 0));
@@ -4679,7 +4688,7 @@ public partial class MainWindow : Window
             {
                 if (kept2 != null) HomeMissed.Forget(kept2);   // seen and acted on: not missed
                 onClick?.Invoke();
-            }, ms);
+            }, ms, under: _stickyOnMain);
             Character.Cheer();
             MenuBuddy.Cheer();
             return;
@@ -4706,6 +4715,12 @@ public partial class MainWindow : Window
         if (_justDragged) return;
         var a = _toastAction;
         _toastAction = null;
+        if (_stickyOnMain && _stickyCurrent is { } sticky && ReferenceEquals(sticky.Item, _toastKept))
+        {
+            _toastKept = null;
+            CompleteStickyNotice(sticky, invokeOpen: true);
+            return;
+        }
         if (_toastKept != null) HomeMissed.Forget(_toastKept);   // seen and acted on: not missed
         _toastKept = null;
         SetMode(Mode.Compact);

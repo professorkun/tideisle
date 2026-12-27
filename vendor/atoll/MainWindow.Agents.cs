@@ -170,10 +170,19 @@ public partial class MainWindow
         if (text.Length > 0) p.Message = text;
         if (n.Kind == "stop")
         {
+            if (n.Agent == "DSH" && !string.IsNullOrEmpty(n.SessionId)) p.DshRuns.Remove(n.SessionId);
+            bool stillWorking = n.Agent == "DSH" && p.DshRuns.Count > 0;
             bool first = p.State != "done";
-            p.State = "done";
             p.Pending = 0;
-            if (first) CelebrateAgentDone(n.Agent, toast: false);
+            if (stillWorking)
+            {
+                p.State = "working";
+            }
+            else
+            {
+                p.State = "done";
+                if (first) CelebrateAgentDone(n.Agent, toast: false);
+            }
         }
         else if (p.State is "idle" or "done")
         {

@@ -185,7 +185,15 @@ test('progress reports every active session with todos and the current step', ()
   status('s2', false)
   assert.equal(progress().at(-1).session_id, 's2')
   assert.equal(progress().at(-1).state, 'idle')
-  assert.equal(notices().length, 1)
+  assert.equal(notices().length, 2)
+  assert.deepEqual(notices().at(-1), {
+    hook_event_name: 'Stop',
+    cwd: 'F:\\另一个项目',
+    title: '整理发布说明',
+    session_id: 's2',
+  })
+  status('s2', false)
+  assert.equal(notices().length, 2)
 
   // A subagent never appears as a task.
   event({ header: { id: 'sub', origin: 'subagent', delegationDepth: 1 } }, { type: 'tool/call', data: { name: 'read', arguments: '{}' } })
@@ -195,7 +203,13 @@ test('progress reports every active session with todos and the current step', ()
   assert.equal(progress().at(-1).session_id, 's1')
   assert.equal(progress().at(-1).state, 'idle')
   assert.deepEqual(progress().at(-1).todos, [])
-  assert.equal(notices().at(-1).hook_event_name, 'Stop')
+  assert.equal(notices().length, 3)
+  assert.deepEqual(notices().at(-1), {
+    hook_event_name: 'Stop',
+    cwd: 'F:\\实训\\实训项目',
+    title: '优化登录流程',
+    session_id: 's1',
+  })
 })
 
 test('host publishes its origin and hands a token-protected focus click to the client once', async () => {

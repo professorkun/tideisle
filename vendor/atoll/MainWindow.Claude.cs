@@ -106,8 +106,8 @@ public partial class MainWindow
             bool asking = n.Kind == "question";
             var noticeTitle = asking ? "DSH · " + L.T("需要你回答") : title;
             var noticeText = asking ? project + (preview.Length > 0 ? preview : L.T("需要你回答")) : null;
-            // A question can wait for the user: keep it on the island for five minutes instead of a brief flash.
-            ShowToast(glyph, noticeTitle, noticeText, () => OpenDshWindow(n.SessionId), brush, ms: asking ? 300000 : 6500, keep: true);
+            // A question waits for the user's click: never time it out, and only dismiss this notice by clicking it.
+            ShowToast(glyph, noticeTitle, noticeText, () => OpenDshWindow(n.SessionId), brush, ms: asking ? 0 : 6500, keep: true, sticky: asking);
             return;
         }
         ShowToast(glyph, title, project + (preview.Length > 0 ? preview : L.T("готово")), () => ShowClaudeMessage(n), brush, ms: 6000, keep: true);

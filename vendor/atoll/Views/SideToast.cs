@@ -25,7 +25,7 @@ public sealed class SideToast : Window
     private readonly ScaleTransform _scale = new(0.7, 0.7);
     private readonly DispatcherTimer _timer = new();
     private Action? _action;
-    private bool _shown, _sticky;
+    private bool _shown, _sticky, _persistent;
 
     /// <summary>It went away: by a click, a button, or its time ran out.</summary>
     public event Action? Gone;
@@ -74,8 +74,8 @@ public sealed class SideToast : Window
         Content = _pill;
 
         _timer.Tick += (_, _) => { _timer.Stop(); if (!IsMouseOver) Hide(animate: true); };
-        MouseEnter += (_, _) => { if (!_sticky) _timer.Stop(); };
-        MouseLeave += (_, _) => { if (_shown && !_sticky) { _timer.Interval = TimeSpan.FromMilliseconds(1500); _timer.Start(); } };
+        MouseEnter += (_, _) => { if (!_sticky && !_persistent) _timer.Stop(); };
+        MouseLeave += (_, _) => { if (_shown && !_sticky && !_persistent) { _timer.Interval = TimeSpan.FromMilliseconds(1500); _timer.Start(); } };
         MouseLeftButtonUp += (_, _) =>
         {
             var a = _action;
@@ -101,6 +101,7 @@ public sealed class SideToast : Window
                      IReadOnlyList<(string Label, Action Do)>? buttons = null, bool under = false, bool sticky = false)
     {
         _sticky = sticky;
+        _persistent = ms <= 0;
         _buttons.Children.Clear();
         foreach (var (label, act) in buttons ?? [])
         {
@@ -163,8 +164,11 @@ public sealed class SideToast : Window
         _scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
         _scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
         _timer.Stop();
-        _timer.Interval = TimeSpan.FromMilliseconds(ms);
-        _timer.Start();
+        if (!_persistent)
+        {
+            _timer.Interval = TimeSpan.FromMilliseconds(ms);
+            _timer.Start();
+        }
     }
 
     public void Hide(bool animate)
