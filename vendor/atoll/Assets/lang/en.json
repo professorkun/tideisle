@@ -1529,5 +1529,6 @@
  "加载技能": "Load skill",
  "更新任务清单": "Update task list",
  "调用工具": "Use tool",
- "检测到应用活跃，暂无任务步骤": "Activity detected; no task steps available"
+ "检测到应用活跃，暂无任务步骤": "Activity detected; no task steps available",
+ "需要你确认": "Confirmation needed"
 }

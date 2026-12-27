@@ -100,14 +100,28 @@ public partial class MainWindow
 
         _claudeInfoText = n.Message;
         var (glyph, brush) = AgentLook(n.Agent);
-        if (n.Agent == "DSH" && n.Kind is "stop" or "question")
+        if (n.Agent == "DSH" && n.Kind is "stop" or "question" or "approval")
         {
-            // DSH's real events: finish and ask_user_question. Clicking returns to the Harness window.
-            bool asking = n.Kind == "question";
-            var noticeTitle = asking ? "DSH · " + L.T("需要你回答") : title;
-            var noticeText = asking ? project + (preview.Length > 0 ? preview : L.T("需要你回答")) : null;
-            // A question waits for the user's click: never time it out, and only dismiss this notice by clicking it.
-            ShowToast(glyph, noticeTitle, noticeText, () => OpenDshWindow(n.SessionId), brush, ms: asking ? 0 : 6500, keep: true, sticky: asking);
+            // DSH's real events: finish, ask_user_question and approval/asked. Clicking returns to the Harness window.
+            bool waiting = n.Kind is "question" or "approval";
+            string noticeTitle;
+            string? noticeText;
+            if (n.Kind == "approval")
+            {
+                noticeTitle = "DSH · " + L.T("需要你确认");
+                var tool = n.Title.Replace('\n', ' ').Trim();
+                var reason = n.Message.Replace('\n', ' ').Trim();
+                var detail = tool;
+                if (reason.Length > 0) detail += (detail.Length > 0 ? " · " : "") + reason;
+                noticeText = project + (detail.Length > 0 ? detail : L.T("需要你确认"));
+            }
+            else
+            {
+                noticeTitle = waiting ? "DSH · " + L.T("需要你回答") : title;
+                noticeText = waiting ? project + (preview.Length > 0 ? preview : L.T("需要你回答")) : null;
+            }
+            // A question or permission request waits for the user's click: never time it out or let another notice replace it.
+            ShowToast(glyph, noticeTitle, noticeText, () => OpenDshWindow(n.SessionId), brush, ms: waiting ? 0 : 6500, keep: true, sticky: waiting);
             return;
         }
         ShowToast(glyph, title, project + (preview.Length > 0 ? preview : L.T("готово")), () => ShowClaudeMessage(n), brush, ms: 6000, keep: true);

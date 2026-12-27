@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const testHome = mkdtempSync(join(tmpdir(), 'tideisle-bridge-'))
 process.env.TIDEISLE_BRIDGE_ATOLL_DIR = testHome
 writeFileSync(join(testHome, 'bridge.token'), 'A'.repeat(64))
-const { apply, askedQuestion, cleanTodos, toolStep } = await import('./index.js')
+const { apply, approvalNotice, askedQuestion, cleanTodos, toolStep } = await import('./index.js')
 
 test.after(() => rmSync(testHome, { recursive: true, force: true }))
 
@@ -31,6 +31,22 @@ test('ignores other tools, malformed arguments and empty question lists', () => 
   assert.equal(askedQuestion({ type: 'tool/call', data: { name: 'ask_user_question', arguments: '{}' } }), null)
   assert.equal(askedQuestion({ type: 'tool/result', data: { name: 'ask_user_question' } }), null)
   assert.equal(askedQuestion(null), null)
+})
+
+test('approvalNotice carries the requested operation without subagent noise', () => {
+  const event = { type: 'approval/asked', data: { id: 'a1', toolName: 'pwsh', reason: '需要运行系统命令' } }
+  assert.deepEqual(approvalNotice({ header: { id: 's1', origin: 'user' } }, event), {
+    hook_event_name: 'Approval',
+    notification_type: 'approval',
+    cwd: '',
+    title: 'pwsh',
+    message: '需要运行系统命令',
+    session_id: 's1',
+  })
+  assert.equal(approvalNotice({ header: { id: 'sub', origin: 'subagent' } }, event), null)
+  assert.equal(approvalNotice({ header: { id: 'deep', origin: 'user', delegationDepth: 1 } }, event), null)
+  assert.equal(approvalNotice({ header: { id: 's1' } }, { type: 'approval/decided', data: { id: 'a1' } }), null)
+  assert.deepEqual(approvalNotice({ header: { id: 's1' } }, { type: 'approval/asked', data: {} }).title, '')
 })
 
 test('toolStep shows concise local step details without raw shell commands', () => {
@@ -177,6 +193,21 @@ test('progress reports every active session with todos and the current step', ()
   event(header('s1'), { type: 'tool/result', data: { message: { source: { callId: 'c2' } } } })
   assert.equal(progress().at(-1).state, 'thinking')
 
+  event(header('s1'), { type: 'approval/asked', data: { id: 'a1', toolName: 'pwsh', callId: 'c9', reason: '需要运行系统命令' } })
+  assert.equal(progress().at(-1).state, 'waiting')
+  assert.equal(progress().at(-1).step_kind, 'approval')
+  assert.equal(progress().at(-1).step_detail, 'pwsh')
+  assert.deepEqual(notices().at(-1), {
+    hook_event_name: 'Approval',
+    notification_type: 'approval',
+    cwd: 'F:\\实训\\实训项目',
+    title: 'pwsh',
+    message: '需要运行系统命令',
+    session_id: 's1',
+  })
+  event(header('s1'), { type: 'approval/decided', data: { id: 'a1', outcome: 'approved' } })
+  assert.equal(progress().at(-1).state, 'thinking')
+
   // A second ordinary session is shown alongside the first; closing one does not hide the other.
   added({ sessionId: 's2', origin: 'user', cwd: 'F:\\另一个项目', title: '整理发布说明' })
   status('s2', true)
@@ -185,7 +216,7 @@ test('progress reports every active session with todos and the current step', ()
   status('s2', false)
   assert.equal(progress().at(-1).session_id, 's2')
   assert.equal(progress().at(-1).state, 'idle')
-  assert.equal(notices().length, 2)
+  assert.equal(notices().length, 3)
   assert.deepEqual(notices().at(-1), {
     hook_event_name: 'Stop',
     cwd: 'F:\\另一个项目',
@@ -193,7 +224,7 @@ test('progress reports every active session with todos and the current step', ()
     session_id: 's2',
   })
   status('s2', false)
-  assert.equal(notices().length, 2)
+  assert.equal(notices().length, 3)
 
   // A subagent never appears as a task.
   event({ header: { id: 'sub', origin: 'subagent', delegationDepth: 1 } }, { type: 'tool/call', data: { name: 'read', arguments: '{}' } })
@@ -203,7 +234,7 @@ test('progress reports every active session with todos and the current step', ()
   assert.equal(progress().at(-1).session_id, 's1')
   assert.equal(progress().at(-1).state, 'idle')
   assert.deepEqual(progress().at(-1).todos, [])
-  assert.equal(notices().length, 3)
+  assert.equal(notices().length, 4)
   assert.deepEqual(notices().at(-1), {
     hook_event_name: 'Stop',
     cwd: 'F:\\实训\\实训项目',

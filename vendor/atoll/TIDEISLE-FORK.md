@@ -114,6 +114,11 @@
 - `SideToast.cs` 增 `_persistent`（`ms<=0` 无计时器），Glass/Shutdown 同步 `_stickySideToast` 捕获排除与关闭。
 - DSH 桥 `api-session/status false` 改为每个普通会话分别发 Stop（`session_id`/title/cwd，`finished` 去重，不再受其他活动会话阻塞）；`ClaudeBridge` Stop 传 SessionId；`MainWindow.Agents.cs` 收到 Stop 先移除该会话 DshRun，仍有其它活动任务则 DSH 保持 working，仅最后一个结束才 done/庆祝，完成 toast 每个 Stop 仍弹。
 
+## 第十八轮：DSH 申请操作确认通知（2026-12-27 17:19，见 ADR-0021）
+
+- DSH 桥 `index.js` 新增 `approvalNotice`，监听普通会话 `approval/asked` 发 `/notify?src=dsh`（toolName/reason/session_id），不发送工具参数/结果；`approval/decided` 让智能体页等待步骤恢复。
+- `MainWindow.Claude.cs` 的 DSH 分支新增 `approval`：常驻「DSH · 需要你确认」+「项目 · 工具名 · 理由」，复用 ADR-0020 sticky 队列，点提醒/主页卡片移除并切回会话。六语言表各+1键 `需要你确认`（1532/表）。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

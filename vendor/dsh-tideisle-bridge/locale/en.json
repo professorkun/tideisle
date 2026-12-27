@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "TideIsle task bridge",
-    "description": "Reports DSH task start, completion, questions, todo lists and the current step to TideIsle so the island shows accurate thinking, completion notices, question reminders, and only running tasks with their progress on the agent page."
+    "description": "Reports DSH task start, completion, questions, operation approval requests, todo lists and the current step to TideIsle so the island shows accurate thinking, completion notices, persistent question or approval reminders until clicked, and only running tasks with their progress on the agent page."
   }
 }

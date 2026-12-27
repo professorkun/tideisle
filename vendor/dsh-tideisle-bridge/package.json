@@ -2,7 +2,7 @@
   "name": "tideisle-dsh-bridge",
   "version": "1.0.0",
   "private": true,
-  "description": "Reports DSH task start, completion, questions and live task progress to TideIsle.",
+  "description": "Reports DSH task start, completion, questions, operation approvals and live task progress to TideIsle.",
   "type": "module",
   "exports": {
     ".": "./index.js",

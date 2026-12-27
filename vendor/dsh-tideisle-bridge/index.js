@@ -218,6 +218,25 @@ export function questionNotice(session, event) {
   return { hook_event_name: 'Question', notification_type: 'question', cwd, message: question, session_id: sessionId }
 }
 
+export function approvalNotice(session, event) {
+  if (event?.type !== 'approval/asked') return null
+  const header = session?.header
+  if (header?.origin === 'subagent' || header?.origin === 'side') return null
+  if (Number.isFinite(header?.delegationDepth) && header.delegationDepth > 0) return null
+  const sessionId = String(header?.id ?? session?.id ?? '')
+  if (sessionId && isAuxiliary(sessionId)) return null
+  const data = event.data && typeof event.data === 'object' ? event.data : {}
+  const cwd = summaries.get(sessionId)?.cwd || header?.cwd || ''
+  return {
+    hook_event_name: 'Approval',
+    notification_type: 'approval',
+    cwd,
+    title: clip(data.toolName, 60),
+    message: clip(data.reason, 120),
+    session_id: sessionId,
+  }
+}
+
 function handleProgress(session, event) {
   const header = session?.header
   if (header?.origin === 'subagent' || header?.origin === 'side') return
@@ -288,6 +307,10 @@ function handleProgress(session, event) {
       task.stepDetail = clip(data.toolName, 60)
       publishTask(task)
       break
+    case 'approval/decided':
+      syncToolStep(task)
+      publishTask(task)
+      break
     default:
       break
   }
@@ -296,6 +319,8 @@ function handleProgress(session, event) {
 function onSessionEvent(session, event) {
   const notice = questionNotice(session, event)
   if (notice) send('/notify?src=dsh', notice)
+  const approval = approvalNotice(session, event)
+  if (approval) send('/notify?src=dsh', approval)
   handleProgress(session, event)
 }
 

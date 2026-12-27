@@ -1529,5 +1529,6 @@
  "加载技能": "Cargar habilidad",
  "更新任务清单": "Actualizar lista de tareas",
  "调用工具": "Usar herramienta",
- "检测到应用活跃，暂无任务步骤": "Actividad detectada; no hay pasos de tarea disponibles"
+ "检测到应用活跃，暂无任务步骤": "Actividad detectada; no hay pasos de tarea disponibles",
+ "需要你确认": "Se necesita confirmación"
 }
