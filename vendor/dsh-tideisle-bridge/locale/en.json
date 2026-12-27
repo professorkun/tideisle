@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "TideIsle task bridge",
-    "description": "Reports DSH task start and completion to TideIsle so the desktop island can show accurate thinking and completion notifications."
+    "description": "Reports DSH task start, completion and ask_user_question events to TideIsle so the island can show accurate thinking, completion notices, and a reminder when the agent asks you a question."
   }
 }

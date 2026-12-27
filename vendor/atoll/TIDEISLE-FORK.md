@@ -88,6 +88,13 @@
 - `Views/CharacterView.cs`：恢复全部内置 `All`；`Kind=custom:*` 加载图片/GIF帧，在 30×22 内比例居中绘制并保留上下浮动、情绪和智能体叠加；GIF按延迟循环。
 - `Services/Settings.cs`：新增 `AddedCharacters`；`ApplyFeatureLimits` 允许内置与存在自定义角色，过滤非法/重复项。`MainWindow.Settings.cs` 改调用 `RebuildCharacterGallery`。6张语言表追加10条添加角色/错误提示文案。
 
+## 第十四轮：智能体提问通知与点击切回对应聊天（2026-12-27 14:24，见 ADR-0017）
+
+- `Services/ClaudeBridge.cs`：`Notice` 增加可选 `SessionId`，`/notify` 通用分支读取 `session_id`；既有通知/权限调用不变。
+- `MainWindow.Claude.cs`：DSH 的 `question` 与 `stop` 共用真实事件分支。提问显示「DSH · 需要你回答」+「项目 · 第一题」并停留 5 分钟；点击先 `FocusApp` 唤起 DeepSeek Harness，再后台 POST 到 `~/.atoll/dsh-focus-url` 给出的回环 `/tideisle-focus`（2 秒超时、只允许回环地址、带既有 `bridge.token`），成功记 `dsh focus: session … -> HTTP 204`。完成提示仍 6.5 秒，行为不变。
+- 六张语言表各追加 `需要你回答` 一条；其他外观/角色/音乐代码不动。
+- 配套 `vendor/dsh-tideisle-bridge/`（另见其 README）：Host 监听 `session/event` 的 `ask_user_question` 工具调用并上报第一题与会话 id，新增本机 `/tideisle-focus` 路由；Client 每 800 ms 取一次待跳转会话并调用 DSH 自己的 `uiWorkspace.openSession`。事件判据/入口参照 dsh-pet（MIT，原文见 `vendor/third_party/dsh-pet-LICENSE.txt`）。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

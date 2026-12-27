@@ -1,3 +1,7 @@
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using DynamicIsland.Services;
 
@@ -10,6 +14,7 @@ public partial class MainWindow
     private readonly Queue<ClaudeBridge.PermissionRequest> _claudeQueue = new();
     private ClaudeBridge.PermissionRequest? _claudeCurrent;
     private string _claudeInfoText = "";
+    private static readonly HttpClient DshFocusClient = new() { Timeout = TimeSpan.FromSeconds(2) };
 
     private void InitClaude()
     {
@@ -95,13 +100,41 @@ public partial class MainWindow
 
         _claudeInfoText = n.Message;
         var (glyph, brush) = AgentLook(n.Agent);
-        if (n.Agent == "DSH" && n.Kind == "stop")
+        if (n.Agent == "DSH" && n.Kind is "stop" or "question")
         {
-            // DSH's real turn-end event: no guessed CPU state, and clicking returns to the Harness window.
-            ShowToast(glyph, title, null, () => FocusApp("DeepSeek Harness", "electron.app.DeepSeek Harness"), brush, ms: 6500, keep: true);
+            // DSH's real events: finish and ask_user_question. Clicking returns to the Harness window.
+            bool asking = n.Kind == "question";
+            var noticeTitle = asking ? "DSH · " + L.T("需要你回答") : title;
+            var noticeText = asking ? project + (preview.Length > 0 ? preview : L.T("需要你回答")) : null;
+            // A question can wait for the user: keep it on the island for five minutes instead of a brief flash.
+            ShowToast(glyph, noticeTitle, noticeText, () => OpenDshWindow(n.SessionId), brush, ms: asking ? 300000 : 6500, keep: true);
             return;
         }
         ShowToast(glyph, title, project + (preview.Length > 0 ? preview : L.T("готово")), () => ShowClaudeMessage(n), brush, ms: 6000, keep: true);
+    }
+
+    /// <summary>Bring the Harness forward, then ask its page to reveal the session that asked the question.</summary>
+    private void OpenDshWindow(string sessionId)
+    {
+        FocusApp("DeepSeek Harness", "electron.app.DeepSeek Harness");
+        if (!string.IsNullOrEmpty(sessionId)) _ = Task.Run(() => FocusDshSession(sessionId));
+    }
+
+    private static void FocusDshSession(string sessionId)
+    {
+        try
+        {
+            var atoll = Path.GetDirectoryName(ClaudeBridge.TokenPath)!;
+            var urlFile = Path.Combine(atoll, "dsh-focus-url");
+            var origin = File.Exists(urlFile) ? File.ReadAllText(urlFile).Trim() : "http://127.0.0.1:1677";
+            if (!Uri.TryCreate(origin.TrimEnd('/') + "/tideisle-focus", UriKind.Absolute, out var target) || !target.IsLoopback) return;
+            using var request = new HttpRequestMessage(HttpMethod.Post, target);
+            request.Headers.Add("X-Island-Token", File.ReadAllText(ClaudeBridge.TokenPath).Trim());
+            request.Content = new StringContent(JsonSerializer.Serialize(new { sessionId }), Encoding.UTF8, "application/json");
+            using var response = DshFocusClient.Send(request);
+            Log.Write($"dsh focus: session {sessionId} -> HTTP {(int)response.StatusCode}");
+        }
+        catch (Exception ex) { Log.Write("dsh focus: " + ex.GetType().Name + ": " + ex.Message); }
     }
 
     private void ShowClaudeMessage(ClaudeBridge.Notice n)

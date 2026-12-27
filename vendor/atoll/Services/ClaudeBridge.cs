@@ -76,7 +76,7 @@ public sealed class ClaudeBridge
         public TaskCompletionSource<string?> Decision { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    public sealed record Notice(string Kind, string Title, string Message, string Project, string Agent = "Claude Code");
+    public sealed record Notice(string Kind, string Title, string Message, string Project, string Agent = "Claude Code", string SessionId = "");
 
     private HttpListener? _listener;
 
@@ -228,7 +228,7 @@ public sealed class ClaudeBridge
                     {
                         var type = json["notification_type"]?.GetValue<string>() ?? "";
                         var msg = json["message"]?.GetValue<string>() ?? "";
-                        Notified?.Invoke(new Notice(type, json["title"]?.GetValue<string>() ?? agent, msg, project, agent));
+                        Notified?.Invoke(new Notice(type, json["title"]?.GetValue<string>() ?? agent, msg, project, agent, json["session_id"]?.GetValue<string>() ?? ""));
                     }
                     break;
                 }

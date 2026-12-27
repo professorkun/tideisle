@@ -14,6 +14,7 @@ MIT 许可证原文保存在 `vendor/atoll/LICENSE`，并随编译/发布产物�
 
 | 来源项目 | 许可证 | 复用的部分 | 落点 |
 | --- | --- | --- | --- |
+| [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) | MIT（2026-12-27 核对提交 `fe17406b8098ce567286a7ca7b853ddd59bd1ba9`，0.4.14；原文 `vendor/third_party/dsh-pet-LICENSE.txt`） | `ask_user_question` 通知做法：监听 DSH `session/event` 的 `tool/call`、从 `arguments` 取第一题、过滤子代理/深层委派；点击通知时调用页面 `uiWorkspace.openSession(sessionId)`。未复用桌宠运行时代码、Electron 壳、素材或图标 | `vendor/dsh-tideisle-bridge/index.js`（`askedQuestion`/`questionNotice`）、`vendor/dsh-tideisle-bridge/client.js`；说明见 `docs/决策/ADR-0017-智能体提问通知与点击切回对应聊天.md` |
 | [MoFeng2223/BrimDeck](https://github.com/MoFeng2223/BrimDeck) | Apache-2.0（原文 `vendor/third_party/BrimDeck-LICENSE.txt`） | 通知数据库读取做法：`WindowsToastStore.cs` 的 SQL 与行映射、`DesktopSources.cs` 的只读 winsqlite3 调用、`WindowsToastPicture.cs` 的 Toast XML 文本提取（裁剪适配）；csproj 中的 GC/线程池运行配置 | `vendor/atoll/Services/ToastDatabaseReader.cs`（文件头注明来源与改动）、`Services/NotificationMirror.cs`、`vendor/atoll/DynamicIsland.csproj`、`tests/DynamicIsland.Tests/ToastDatabaseTests.cs` |
 | 旧版本项目潮汐岛 v0.1.0（自有代码，非第三方） | Apache-2.0 | 网易云 SMTC「返回 true 却无效果」时观察 0.6 秒再回退系统媒体键 | `vendor/atoll/Services/MediaService.cs` |
 

@@ -1514,5 +1514,6 @@
  "Файл больше 20 МБ": "The file is larger than 20 MB",
  "Картинка не открывается": "The image cannot be opened",
  "Слишком много кадров в GIF (больше 300)": "Too many frames in the GIF (more than 300)",
- "Все встроенные персонажи уже добавлены": "All built-in characters have already been added"
+ "Все встроенные персонажи уже добавлены": "All built-in characters have already been added",
+ "需要你回答": "Your answer is needed"
 }
