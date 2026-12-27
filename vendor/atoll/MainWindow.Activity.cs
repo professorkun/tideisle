@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
 using DynamicIsland.Services;
@@ -45,16 +45,23 @@ public partial class MainWindow
 
     private void OnWindowFlash(IntPtr window)
     {
-        if (!FlashFallback || _demoMedia != null || window == IntPtr.Zero || window == _hwnd) return;
-        if (window == Native.GetForegroundWindow()) return;   // you are looking at it
-        string name;
+        if (_demoMedia != null || window == IntPtr.Zero || window == _hwnd) return;
+        string name; int pid;
         try
         {
-            Native.GetWindowThreadProcessId(window, out uint pid);
+            Native.GetWindowThreadProcessId(window, out uint owner);
+            pid = (int)owner;
             using var p = Process.GetProcessById((int)pid);
             name = p.ProcessName;
         }
         catch { return; }
+        if (name.Equals("WeChat", StringComparison.OrdinalIgnoreCase) || name.Equals("Weixin", StringComparison.OrdinalIgnoreCase))
+        {
+            NoteWeChatFlash(window, pid);
+            return;
+        }
+        if (!FlashFallback) return;
+        if (window == Native.GetForegroundWindow()) return;   // you are looking at it
         bool messenger = MessengerProcesses.Any(m => name.Contains(m, StringComparison.OrdinalIgnoreCase));
         if (!messenger && !_settings.MirrorAllApps) return;
         NewMessageNotice(name, window);

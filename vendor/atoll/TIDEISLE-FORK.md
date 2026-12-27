@@ -102,6 +102,12 @@
 - 六张语言表各追加 14 条步骤/状态/空状态文案（每表 1531 条）；没有改角色、媒体、提问提醒等逻辑。
 - 配套 `vendor/dsh-tideisle-bridge/index.js`：真实 `todo/write`、`tool/call`、`tool/result`、`turn/start`、`assistant/message`、`approval/asked`、`session/title` 事件汇成 `/tasks?src=dsh` 快照（多会话、多待办、截至 30 项）；`toolStep` 只发短摘要，原始命令/完整参数/回复不外发。测试扩展到 7 条；README 同步隐私口径。
 
+## 第十六轮：桌面微信最小化新消息提醒（2026-12-27 15:55，见 ADR-0019）
+
+- 新增 `Services/WeChatNotice.cs`：`WeChatUiReader` 通过原生 UI Automation Core 的 RawViewWalker 只读经典桌面微信侧栏会话列表（会话名、`ValuePattern` 最新预览、末尾数字未读徽标），不注入、不改内存/文件/数据库；`WeChatNoticeTracker` 内存比较未读数/预览，首读仅建基线，过滤公众号/服务号/微信团队/文件传输助手/免打扰等。
+- 新增 `MainWindow.WeChat.cs`：`NoteWeChatFlash` 接住 `HSHELL_FLASH` 的微信/Weixin（每 PID 5 秒合并、前台忽略）；`SlowTick` 与启动时每秒只读扫描，最小化任务栏仍可读；闪烁后短等待内容，读不到退回通用提醒。`ShowNotice` 沿用规则/免打扰/主题绿闪烁；`AppColors` 加微信绿。`FocusApp` 对微信单独修复：任务栏窗口唤回用精确 `WeChat`，托盘隐藏用 `weixin://`，不再误激活其他程序。
+- 注册 wx-tip（MIT）与 BrimDeck ChatFlash 做法；新增 `vendor/third_party/wx-tip-LICENSE.txt`、微信提醒测试 15 条；不改 DSH/角色/媒体。
+
 ## 特意保留不变的内部标识
 
 - 命名空间 `DynamicIsland.*`、设置/日志目录 `%APPDATA%\DynamicIsland` 与 `%LOCALAPPDATA%\DynamicIsland`、单实例互斥名、开机自启注册表值名 `DynamicIsland`、Claude/Codex hook 标记与 `~/.atoll/bridge.token`、主题代码前缀 `atoll-theme:`、内置测试夹具中的上游名称。它们不是界面文案，改动会扩大差异面并可能破坏既有功能或测试。

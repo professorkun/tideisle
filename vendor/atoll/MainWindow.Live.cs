@@ -79,6 +79,7 @@ public partial class MainWindow
         if (!await _notifications.InitAsync()) Log.Write("notification listener: access not allowed");
         if (NotificationMirror.CenterDisabled()) Log.Write("notification listener: the notification center is disabled by policy (DisableNotificationCenter): nothing to read");
         await _notifications.PollAsync(_settings.MirrorAllApps); // remember what's already there
+        _ = ScanWeChatAsync();
     }
 
     // ================================================================ every 250 ms
@@ -335,6 +336,7 @@ public partial class MainWindow
         if (_slowCount % 2 == 1) CheckOutfitRules();
 
         if (_slowCount % 2 == 0 && _settings.MirrorNotifications) await Measure("notifications", PollNotificationsAsync);
+        if (_settings.MirrorNotifications) _ = ScanWeChatAsync();
         if (_slowCount % 900 == 0) _ = _calendar.RefreshAsync();
         TrackHabits();
         if (_slowCount % 30 == 1) WatchBattery();
@@ -368,7 +370,11 @@ public partial class MainWindow
 
     private void ClearUnread() => _unread = 0;
 
-    private static void FocusApp(string app, string appId = "") => NotificationAppLauncher.Open(app, appId);
+    private static void FocusApp(string app, string appId = "")
+    {
+        if ((app is "微信" or "WeChat" or "Weixin") && OpenWeChat(appId)) return;
+        NotificationAppLauncher.Open(app, appId);
+    }
 
     /// <summary>A program by its name is running (the process objects are freed at once).</summary>
     private static bool Running(string name)

@@ -229,6 +229,7 @@ public partial class MainWindow
         ("telegram", 0x2AABEE), ("discord", 0x5865F2), ("whatsapp", 0x25D366), ("viber", 0x7360F2), ("slack", 0xE01E5A),
         ("teams", 0x6264A7), ("signal", 0x3A76F0), ("messenger", 0x0084FF), ("instagram", 0xE1306C), ("skype", 0x00AFF0),
         ("gmail", 0xEA4335), ("outlook", 0x0078D4), ("thunderbird", 0x0A84FF), ("zoom", 0x2D8CFF), ("steam", 0x66C0F4), ("vk", 0x0077FF),
+        ("wechat", 0x07C160), ("weixin", 0x07C160), ("微信", 0x07C160),
     ];
 
     /// <summary>An app's own colour: known messengers by name, else the strongest colour of its logo, else the accent.</summary>
